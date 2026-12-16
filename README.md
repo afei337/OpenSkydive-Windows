@@ -47,7 +47,7 @@ OpenSkydive Windows 是基于 [OpenSkydive](https://github.com/Mars-CRM-Agent/Op
 ### 2. 安装依赖
 
 ```powershell
-git clone <your-fork-url> OpenSkydive
+git clone https://github.com/afei337/OpenSkydive-Windows.git OpenSkydive
 cd OpenSkydive
 npm ci
 
