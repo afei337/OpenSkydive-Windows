@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenSkydive HUD Windows 使用说明书与详细介绍</title>
+  <style>
+    :root { --bg:#0b1220; --panel:#111c31; --panel2:#17233a; --line:#263653; --text:#e6edf7; --muted:#9fb0c9; --blue:#4f8cff; --cyan:#3dd6f5; --green:#34d399; --amber:#fbbf24; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin:0; font-family: "Microsoft YaHei UI","Segoe UI",system-ui,sans-serif; color:var(--text); background:linear-gradient(180deg,#08101d 0%,#0f1a2d 45%,#0b1220 100%); line-height:1.75; }
+    a { color:var(--cyan); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .wrap { max-width:1160px; margin:0 auto; padding:0 22px; }
+    header.hero { padding:74px 0 42px; border-bottom:1px solid var(--line); background:radial-gradient(circle at 78% 10%,rgba(79,140,255,.25),transparent 46%),radial-gradient(circle at 12% 0%,rgba(61,214,245,.12),transparent 38%); }
+    .badge { display:inline-block; padding:5px 12px; border:1px solid rgba(79,140,255,.5); border-radius:999px; color:#bcd3ff; background:rgba(79,140,255,.12); font-size:13px; letter-spacing:.04em; }
+    h1 { margin:18px 0 10px; font-size:clamp(32px,5vw,56px); line-height:1.15; letter-spacing:-.02em; }
+    h1 span { color:var(--cyan); }
+    .lead { font-size:18px; color:var(--muted); max-width:850px; }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:26px; }
+    .btn { display:inline-block; padding:10px 16px; border-radius:10px; background:var(--blue); color:#fff; font-weight:700; }
+    .btn.secondary { background:var(--panel2); border:1px solid var(--line); color:var(--text); }
+    nav.toc { position:sticky; top:0; z-index:10; background:rgba(8,16,29,.92); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+    nav.toc .wrap { display:flex; gap:18px; overflow:auto; padding-top:12px; padding-bottom:12px; white-space:nowrap; }
+    nav.toc a { color:var(--muted); font-size:14px; }
+    nav.toc a:hover { color:#fff; }
+    main { padding:34px 0 60px; }
+    section { margin:0 0 42px; padding:28px; border:1px solid var(--line); border-radius:18px; background:rgba(17,28,49,.82); box-shadow:0 12px 40px rgba(0,0,0,.18); }
+    h2 { margin:0 0 18px; font-size:26px; display:flex; align-items:center; gap:10px; }
+    h2::before { content:""; width:8px; height:26px; border-radius:4px; background:linear-gradient(180deg,var(--cyan),var(--blue)); }
+    h3 { margin:26px 0 10px; font-size:19px; color:#dbeafe; }
+    p { color:#c8d5e8; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-top:18px; }
+    .card { padding:18px; border-radius:14px; background:var(--panel2); border:1px solid var(--line); }
+    .card h4 { margin:0 0 8px; font-size:17px; color:#fff; }
+    .card p { margin:0; font-size:14px; color:var(--muted); }
+    .icon { display:inline-flex; width:34px; height:34px; align-items:center; justify-content:center; border-radius:10px; background:rgba(79,140,255,.16); color:var(--cyan); font-weight:800; margin-bottom:10px; }
+    .tag { display:inline-block; padding:2px 9px; margin:2px 4px 2px 0; border-radius:999px; font-size:12px; background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.32); color:#a7f3d0; }
+    pre { margin:14px 0; padding:16px; overflow:auto; background:#07101e; border:1px solid #1e3150; border-radius:12px; color:#dbeafe; font-family:Consolas,"Cascadia Code",monospace; font-size:13.5px; line-height:1.65; }
+    code { font-family:Consolas,"Cascadia Code",monospace; color:#93c5fd; }
+    table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; }
+    th,td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { color:#bfdbfe; background:rgba(79,140,255,.08); }
+    .callout { margin:16px 0; padding:14px 16px; border-left:4px solid var(--amber); background:rgba(251,191,36,.08); border-radius:8px; color:#fde68a; }
+    .ok { color:var(--green); }
+    .warn { color:var(--amber); }
+    .flow { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:18px; }
+    .step { padding:14px; text-align:center; background:#0d182b; border:1px solid var(--line); border-radius:12px; }
+    .step strong { display:block; color:var(--cyan); margin-bottom:4px; }
+    .shot { width:100%; border-radius:12px; border:1px solid var(--line); margin-top:14px; background:#fff; }
+    footer { padding:28px 0 46px; color:var(--muted); text-align:center; border-top:1px solid var(--line); font-size:13px; }
+    @media (max-width:700px) { section { padding:20px; } header.hero { padding-top:44px; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <span class="badge">Windows 10 / 11 · v0.2.0</span>
+      <h1>OpenSkydive <span>HUD</span><br>Windows 桌面 AI 助手</h1>
+      <p class="lead">托盘、HUD、全局快捷键、本地 Whisper 语音听写、后台电脑控制、真实鼠标画图和三页设置，让 AI Agent 真正接管 Windows 桌面任务。</p>
+      <div class="actions">
+        <a class="btn" href="#install">查看安装教程</a>
+        <a class="btn secondary" href="https://github.com/afei337/OpenSkydive-Windows" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a class="btn secondary" href="https://github.com/afei337/OpenSkydive-Windows/releases/tag/v0.2.0" target="_blank" rel="noopener">下载 Release</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <div class="wrap">
+      <a href="#features">功能亮点</a>
+      <a href="#workflow">工作原理</a>
+      <a href="#install">其他电脑安装</a>
+      <a href="#voice">语音听写</a>
+      <a href="#usage">日常使用</a>
+      <a href="#settings">三页设置</a>
+      <a href="#update">更新方式</a>
+      <a href="#faq">常见问题</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section id="features">
+      <h2>OpenSkydive HUD 是什么</h2>
+      <p>OpenSkydive HUD 是 OpenSkydive 的 Windows 桌面外壳。它常驻系统托盘，把本地 OpenSkydive 服务、MCP 执行器、内置 Agent 和 Windows 原生 helper 串起来，让用户通过自然语言、全局快捷键或语音听写控制电脑。与普通截图自动化工具不同，它优先使用 UI Automation、窗口级截图和后台输入，只有画图时才短暂使用真实鼠标。</p>
+      <div class="grid">
+        <div class="card"><div class="icon">托</div><h4>系统托盘</h4><p>双击或托盘菜单打开指令栏；支持显示/隐藏 HUD、停止任务、语音听写、设置、引导和检查更新。</p></div>
+        <div class="card"><div class="icon">H</div><h4>实时 HUD</h4><p>通过 SSE 接收规划状态、工具调用、执行步骤、流式文本和最终结果，完成后自动隐藏。</p></div>
+        <div class="card"><div class="icon">键</div><h4>全局快捷键</h4><p><code>Ctrl+Space</code> 指令栏、<code>Ctrl+Alt+Esc</code> 停止、<code>Ctrl+Alt+Space</code> 语音听写，均可在设置中修改。</p></div>
+        <div class="card"><div class="icon">声</div><h4>本地语音听写</h4><p>默认麦克风录音 + 语音活动检测 + faster-whisper small 中文转写，识别结果自动进入指令栏。</p></div>
+        <div class="card"><div class="icon">控</div><h4>后台电脑控制</h4><p>Windows helper 使用 UIA、窗口捕获和后台输入驱动计算器、记事本、资源管理器等应用。</p></div>
+        <div class="card"><div class="icon">画</div><h4>真实鼠标画图</h4><p><code>draw_begin/check/chunk/end</code> 协议在画图等画布中绘制折线，校验画布并自动恢复前台和光标。</p></div>
+        <div class="card"><div class="icon">设</div><h4>三页设置</h4><p>通用 / 模型 / 代理三页覆盖快捷键、模型服务、规划器、决策器、记忆、常驻指令等配置。</p></div>
+        <div class="card"><div class="icon">更</div><h4>检查更新</h4><p>读取 GitHub 最新 Release；发现新版本后弹窗确认再下载更新包，不静默替换运行中的程序。</p></div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <h2>工作原理</h2>
+      <p>桌面壳只负责界面和事件，不直接操作鼠标键盘；真正的桌面控制由本地服务与 Rust helper 完成。</p>
+      <div class="flow">
+        <div class="step"><strong>1. 输入</strong>指令栏 / 全局快捷键 / 语音听写</div>
+        <div class="step"><strong>2. Orca HUD</strong>POST <code>/agent</code> 并订阅 SSE</div>
+        <div class="step"><strong>3. Node 服务</strong>Agent 规划、工具调用、MCP 接口</div>
+        <div class="step"><strong>4. Rust helper</strong>UIA / 窗口截图 / 输入 / 真实鼠标绘制</div>
+        <div class="step"><strong>5. HUD 回显</strong>状态、步骤、最终答案与截图校验</div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>在其他电脑上安装</h2>
+      <p>下面的步骤适用于一台全新的 Windows 10/11 电脑。推荐先安装依赖，再使用 GitHub Release 或源码构建。</p>
+      <h3>1. 安装基础环境</h3>
+      <table>
+        <tr><th>依赖</th><th>版本 / 说明</th></tr>
+        <tr><td>Windows</td><td>Windows 10 或 Windows 11，建议使用普通用户（中等完整性）交互式桌面会话</td></tr>
+        <tr><td>Node.js</td><td>20 或更高版本，用于 OpenSkydive 服务与 MCP</td></tr>
+        <tr><td>Rust</td><td>稳定版工具链 + MSVC Build Tools 或 MinGW 链接器，用于编译 <code>native-win</code> helper</td></tr>
+        <tr><td>Python</td><td>3.10 或更高版本；语音听写需要 <code>sounddevice</code>、<code>numpy</code>、<code>faster-whisper</code></td></tr>
+        <tr><td>.NET Framework</td><td>4.8（Windows 10/11 自带），用于编译 HUD 桌面壳</td></tr>
+      </table>
+
+      <h3>2. 获取源码</h3>
+      <pre><code>git clone https://github.com/afei337/OpenSkydive-Windows.git OpenSkydive
+cd OpenSkydive
+npm ci</code></pre>
+      <p>也可以直接在 GitHub Releases 下载 <code>OpenSkydive-Windows-0.2.0.zip</code>，解压后进入目录执行 <code>npm ci</code>。</p>
+
+      <h3>3. 编译 Windows helper 与桌面壳</h3>
+      <pre><code>cd native-win
+cargo build --release
+cd ..
+cmd /c windows-shell\build.cmd</code></pre>
+      <p>编译完成后应存在：</p>
+      <ul>
+        <li><code>native-win\target\release\openskydive-native.exe</code></li>
+        <li><code>windows-shell\bin\OpenSkydiveHud.exe</code></li>
+      </ul>
+
+      <h3>4. 配置模型服务</h3>
+      <p>编辑 <code>%APPDATA%\OpenSkydive\config.json</code>。任何支持图像输入和工具调用的 OpenAI 兼容 Chat Completions 服务都可以使用：</p>
+      <pre><code>{
+  "provider": "agent2api-gpt",
+  "providers": [{
+    "name": "agent2api-gpt",
+    "baseUrl": "http://127.0.0.1:3071/v1",
+    "model": "gpt-6.2-sol",
+    "apiKeyEnv": "AGENT2API_KEY",
+    "convention": "pixels",
+    "stream": true,
+    "canDraw": true
+  }],
+  "agent": { "provider": "agent2api-gpt", "speed": "balanced" },
+  "executor": { "backend": "native" }
+}</code></pre>
+      <div class="callout">不要把 API Key 直接写进仓库或 JSON 文件；使用 <code>apiKeyEnv</code> 指向环境变量，例如 <code>AGENT2API_KEY</code>。</div>
+
+      <h3>5. 启动并验证</h3>
+      <pre><code>.\windows-start.cmd
+openskydive.cmd doctor
+.\windows-hud.cmd
+.\windows-settings.cmd</code></pre>
+      <p>首次启动 HUD 会弹出“权限与设备引导”，检查服务、<code>doctor</code>、麦克风隐私、语音模型和快捷键。托盘程序运行后，桌面快捷方式或 <code>windows-hud.cmd</code> 可以再次唤起指令栏。</p>
+    </section>
+
+    <section id="voice">
+      <h2>语音听写（Whisper）</h2>
+      <p>点击托盘“语音听写”或按 <code>Ctrl+Alt+Space</code> 开始听写。脚本从默认麦克风录音，VAD 检测到语音结束后调用本地 <code>faster-whisper small</code> 转写，识别结果自动追加到指令栏；按 Enter 发送，Esc 隐藏。</p>
+      <pre><code>python -m pip install sounddevice numpy faster-whisper
+# 模型目录示例：D:\Apps\whisper-models\faster-whisper-small
+# 需要文件：config.json / model.bin / tokenizer.json / vocabulary.txt</code></pre>
+      <p>可选环境变量：<code>OPENSKYDIVE_VOICE_INPUT</code> 指定 sounddevice 输入设备索引；<code>OPENSKYDIVE_VOICE_WAV</code> 用 WAV 文件测试听写链路。正常使用时不要设置后者。</p>
+      <p>实测：中文语音被识别为“在画图里画一个太阳。”，发送后 Agent 打开画图并画出圆形与 16 条光芒。</p>
+      <img class="shot" src="paint-sun-voice-test.png" alt="OpenSkydive 语音听写在画图中绘制太阳的截图">
+    </section>
+
+    <section id="usage">
+      <h2>日常使用</h2>
+      <table>
+        <tr><th>操作</th><th>默认快捷键 / 命令</th><th>作用</th></tr>
+        <tr><td>打开 / 关闭指令栏</td><td><code>Ctrl+Space</code> 或双击托盘图标</td><td>输入自然语言任务</td></tr>
+        <tr><td>停止当前任务</td><td><code>Ctrl+Alt+Esc</code></td><td>向 Agent 发送停止请求</td></tr>
+        <tr><td>开始 / 停止语音听写</td><td><code>Ctrl+Alt+Space</code></td><td>Whisper 中文听写并填入指令栏</td></tr>
+        <tr><td>命令行发送</td><td><code>.\windows-agent.cmd "指令"</code></td><td>不打开图形界面直接调用 Agent</td></tr>
+        <tr><td>打开设置</td><td><code>.\windows-settings.cmd</code></td><td>唤起三页设置窗口</td></tr>
+        <tr><td>健康检查</td><td><code>openskydive.cmd doctor</code></td><td>检查 helper、桌面会话、UIA、截图和视觉模型</td></tr>
+      </table>
+      <h3>示例指令</h3>
+      <pre><code>.\windows-agent.cmd "打开计算器，清零后计算 17+25，并确认显示 42"
+.\windows-agent.cmd "打开画图，用画笔在画布上画一个简单的笑脸，不要保存。"
+.\windows-agent.cmd "打开记事本，在编辑区输入 Hello Windows，不要保存文件"</code></pre>
+      <p>HUD 会实时显示状态、工具步骤、流式文本和最终答案；任务完成后 45 秒自动隐藏，也可在设置中修改自动隐藏时间。</p>
+    </section>
+
+    <section id="settings">
+      <h2>三页设置</h2>
+      <div class="grid">
+        <div class="card"><h4>通用</h4><p>打开指令栏 / 停止 / 语音三个全局快捷键、GitHub 仓库 <code>owner/repo</code>、HUD 自动隐藏秒数、开机自启、权限与设备引导、重启服务、麦克风隐私和声音设置。</p></div>
+        <div class="card"><h4>模型</h4><p>模型服务、Base URL、模型名称、坐标约定（<code>norm1000</code> / <code>norm1</code> / <code>pixels</code>）、API Key 环境变量、流式返回、允许绘制。模型服务修改后需要重启服务生效。</p></div>
+        <div class="card"><h4>代理</h4><p>规划器模型、规划速度（fast / balanced / thorough）、任务决策器（auto / mcp / local）、记忆模型、最大轮数、实时语音开关、常驻指令和清空 Agent 记忆。</p></div>
+      </div>
+      <p>设置保存时会保留 <code>config.json</code> 中其他字段，例如 <code>timeoutMs</code>、<code>agentMaxTokens</code> 和 <code>executor</code>。</p>
+    </section>
+
+    <section id="update">
+      <h2>版本更新方式</h2>
+      <p>GitHub 不会把更新自动推送到已经下载或部署的副本，需要用户主动更新。</p>
+      <h3>源码更新</h3>
+      <pre><code>git pull
+npm ci
+cd native-win
+cargo build --release
+cd ..
+cmd /c windows-shell\build.cmd
+.\windows-stop.cmd
+.\windows-start.cmd
+.\windows-hud.cmd</code></pre>
+      <h3>托盘“检查更新”</h3>
+      <ol>
+        <li>在托盘打开“设置 → 通用”，填写 GitHub 仓库，例如 <code>afei337/OpenSkydive-Windows</code>。</li>
+        <li>点击托盘“检查更新...”，读取 GitHub 最新 Release 的版本号和 Release Notes。</li>
+        <li>新版本会弹窗确认；确认后下载 Windows ZIP 到 <code>%LOCALAPPDATA%\OpenSkydive\updates</code>。</li>
+        <li>下载完成后打开所在文件夹，手动解压更新，不会静默替换正在运行的程序。</li>
+      </ol>
+      <p>发布新版本：修改 <code>VERSION</code>、<code>package.json</code>、<code>native-win/Cargo.toml</code> 和 HUD 的 <code>AppVersion</code>，提交后执行 <code>git tag v0.2.1 &amp;&amp; git push origin main --tags</code>。GitHub Actions 会自动运行测试、编译 helper/HUD 并发布 Release ZIP。</p>
+    </section>
+
+    <section id="faq">
+      <h2>常见问题</h2>
+      <h3>服务启动失败或 /health 无响应</h3>
+      <p>执行 <code>.\windows-start.cmd</code>，查看 <code>%LOCALAPPDATA%\OpenSkydive\openskydive.log</code>；也可以执行 <code>openskydive.cmd doctor</code> 检查 helper 和视觉模型。</p>
+      <h3>快捷键没有反应</h3>
+      <p>快捷键可能被其他程序占用。打开设置 → 通用重新设置，保存后托盘会自动重新注册。</p>
+      <h3>语音听写提示没有检测到语音</h3>
+      <p>检查 Windows 麦克风隐私是否为 Allow，确认默认输入设备正确，或在设置中指定输入设备：<code>OPENSKYDIVE_VOICE_INPUT</code>。检查 <code>faster-whisper</code> 模型目录是否存在。</p>
+      <h3>画图时报 elevated 或 not on the canvas</h3>
+      <p>普通完整性 helper 不能控制管理员窗口；画图只能在有画布的窗口上使用，标题栏、按钮、文本区域会被安全校验拒绝。</p>
+      <h3>模型不可达</h3>
+      <p>确认 <code>baseUrl</code> 可访问、模型名称正确，并且 API Key 环境变量在启动服务的进程中可见。修改模型服务后重启服务。</p>
+      <div class="callout">安全提示：不要把 API Key、GitHub 密码或 cookie 放入仓库、脚本或聊天记录。密码请使用 Edge/Chrome 或 Windows 凭据管理器保存。</div>
+    </section>
+
+    <section id="links">
+      <h2>项目链接</h2>
+      <ul>
+        <li><a href="https://github.com/afei337/OpenSkydive-Windows" target="_blank" rel="noopener">GitHub 仓库：afei337/OpenSkydive-Windows</a></li>
+        <li><a href="https://github.com/afei337/OpenSkydive-Windows/releases" target="_blank" rel="noopener">GitHub Releases</a></li>
+        <li><a href="../README.md">Windows 优先 README</a> · <a href="../WINDOWS-INSTALL.md">安装与排障说明</a></li>
+        <li><a href="https://github.com/Mars-CRM-Agent/OpenSkydive" target="_blank" rel="noopener">上游项目 OpenSkydive</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    OpenSkydive HUD · Windows 0.2.0 · MIT License · 基于 Mars-CRM-Agent/OpenSkydive
+  </footer>
+</body>
+</html>
