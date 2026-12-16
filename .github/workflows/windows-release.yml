@@ -1,0 +1,40 @@
+name: Windows Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Run Node tests
+        run: npm test
+        env:
+          OPENSKYDIVE_EXECUTOR: native
+      - name: Run Windows helper tests
+        run: cargo test --manifest-path native-win/Cargo.toml
+      - name: Build Windows helper
+        run: cargo build --release --manifest-path native-win/Cargo.toml
+      - name: Build Windows desktop shell
+        run: cmd /c windows-shell\build.cmd
+      - name: Package Windows release zip
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows-release.ps1
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/OpenSkydive-Windows-*.zip
+          generate_release_notes: true

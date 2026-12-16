@@ -1,0 +1,11 @@
+node_modules/
+dist/
+native-win/target/
+windows-shell/bin/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

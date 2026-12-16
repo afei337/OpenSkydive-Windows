@@ -1,0 +1,67 @@
+// Is a voice take meant for the agent? The HUD's voice mode stays on until the user stops it, so the
+// microphone also hears talk with other people, thinking aloud and filler words. Each take is checked
+// here before it becomes a run or a steer. Pure interjections are dropped without a model call; the
+// rest goes to a small model call that sees the task in progress and the agent's last reply, so a
+// short answer to the agent ("按等号", "yes, send it") still counts. Any failure (no model, a
+// timeout, an unreadable answer) counts the take as an instruction: losing a command is worse than
+// running one the user can stop.
+
+export const INTENT_PROMPT = `You sit between an always-on microphone and an agent that operates the user's Mac.
+Decide whether the user's latest utterance is meant for the agent.
+
+It is meant for the agent (instruction: true) when it asks the agent to do, change, stop or answer something:
+a task, a correction, a follow-up, a reply to a question the agent asked, or a question to the agent.
+Short replies count when they answer the agent's last message (e.g. "按等号", "好的，发吧", "yes", "the second one").
+A request to operate the Mac or an app (open, click, type, calculate, search, write, send, close...) is always meant
+for the agent, whatever the earlier conversation was about.
+
+It is not meant for the agent (instruction: false) when it is talk with another person, a phone call, thinking
+aloud, a song or video playing, filler words, or words that make no sense as a request.
+When unsure, answer true: a missed request is worse than one the user can stop.
+
+Answer with exactly one JSON object and nothing else: {"instruction": true or false, "reason": "<a few words>"}`;
+
+const FILLER = /^(?:[嗯唔啊呃额哦噢喔哈呵诶欸哎唉嘿哼]|um+|uh+|hm+|mm+|ah+|oh+|er+|erm|huh|hmm+)$/i;
+const TIMEOUT_MS = 8000;
+
+/** Strips punctuation and spaces; what is left of a filler-only take is a run of interjections. */
+export function isFiller(text) {
+  const words = String(text).toLowerCase().split(/[\s\p{P}\p{S}]+/u).filter(Boolean);
+  if (!words.length) return true;
+  return words.every((w) => FILLER.test(w) || [...w].every((c) => FILLER.test(c)));
+}
+
+/** Reads {"instruction": bool} out of a model reply; null when the reply does not say. */
+export function parseVerdict(reply) {
+  const m = /"instruction"\s*:\s*(true|false)/i.exec(String(reply));
+  if (!m) return null;
+  const reason = /"reason"\s*:\s*"([^"]*)"/.exec(String(reply))?.[1] ?? "";
+  return { instruction: m[1].toLowerCase() === "true", reason };
+}
+
+/**
+ * `brain`: a ChatBrain (or a fake with the same turn()), or null when none can classify.
+ * `context`: { running?: the instruction in progress, lastAnswer?: the agent's last reply }.
+ * Resolves { instruction, reason, by: "filler" | "model" | "fallback" }.
+ */
+export async function classifyIntent(brain, text, context = {}) {
+  if (typeof text !== "string" || !text.trim()) return { instruction: false, reason: "empty", by: "filler" };
+  if (isFiller(text)) return { instruction: false, reason: "filler words", by: "filler" };
+  if (!brain) return { instruction: true, reason: "no model to check with", by: "fallback" };
+  const lines = [];
+  if (context.running) lines.push(`Task in progress: ${String(context.running).slice(0, 300)}`);
+  if (context.lastAnswer) lines.push(`The agent's last message to the user: ${String(context.lastAnswer).slice(0, 400)}`);
+  lines.push(`The user's latest utterance: ${text.trim().slice(0, 600)}`);
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  try {
+    const out = await brain.turn({
+      messages: [{ role: "system", content: INTENT_PROMPT }, { role: "user", content: lines.join("\n") }],
+      signal,
+    });
+    const verdict = parseVerdict(out.text);
+    if (!verdict) return { instruction: true, reason: "unreadable verdict", by: "fallback" };
+    return { ...verdict, by: "model" };
+  } catch (e) {
+    return { instruction: true, reason: `check failed: ${String(e?.message ?? e).slice(0, 80)}`, by: "fallback" };
+  }
+}
