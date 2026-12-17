@@ -58,9 +58,16 @@ export const wantsDraw = (messages) => messages.some((m) => m.role === "user" &&
 // open_settings brings a window up, so like activate_app it exists once the user named settings.
 const SETTINGS = /设置|設定|偏好|配置|\b(settings?|preferences|prefs|config(uration)?)\b/i;
 export const wantsSettings = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && SETTINGS.test(m.content));
-export function toolsFor(messages, { canDraw = false, drawing = false, install = false } = {}) {
-  const hide = new Set([...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"]),
-    ...(wantsSettings(messages) ? [] : ["open_settings"])]);
+export function toolsFor(messages, { canDraw = false, drawing = false, install = false, background = false } = {}) {
+  const hide = new Set();
+  if (background) {
+    // Background mode: never move the mouse, send real input or change the foreground window.
+    hide.add("draw"); hide.add("activate_app"); hide.add("open_settings");
+  } else {
+    if (!wantsFront(messages)) hide.add("activate_app");
+    if (!(canDraw && (drawing || wantsDraw(messages)))) hide.add("draw");
+    if (!wantsSettings(messages)) hide.add("open_settings");
+  }
   const list = AGENT_TOOLS.slice();
   if (platform.name === "win32") {
     list.push(WINGET_TOOLS[0]);

@@ -84,7 +84,7 @@ export class RunManager {
   // Start a run on a thread ("continue": the current one unless idle; "new"; "same": the current
   // one even if idle). A run in progress is stopped first, and the new run waits for it to settle
   // before it touches the thread log.
-  start(instruction, { provider, maxTurns, context, thread = "continue", effort } = {}) {
+  start(instruction, { provider, maxTurns, context, thread = "continue", effort, background = false } = {}) {
     if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
     if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
     if (effort !== undefined && !EFFORTS.includes(effort)) throw new Error(`effort must be one of ${EFFORTS.join(", ")}`);
@@ -106,9 +106,11 @@ export class RunManager {
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name),
       effort,
+      background,
       failLimit: Math.min(20, Math.max(1, Number(settings.failLimit) || 3)),
       maxTurns: maxTurns ?? settings.maxTurns,
-      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (drawing ? drawNote(canDraw) : ""),
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (drawing ? drawNote(canDraw) : "") +
+        (background ? "\n\nBackground mode is ON: never move the mouse, send real keyboard input or bring windows to the front. Foreground tools (draw, activate_app, open_settings) are unavailable. If the task needs drawing or foreground input, tell the user to switch the HUD to 前台运行 (foreground mode)." : ""),
     });
     run.provider = p.name;
     run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));

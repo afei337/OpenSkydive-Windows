@@ -244,3 +244,13 @@ test("winget tools: search always available on Windows, install only with confir
   assert.deepEqual(toPlan("search_apps", { query: "minesweeper" }), { searchApps: "minesweeper" });
   assert.deepEqual(toPlan("install_app", { package: "SoftwareOK.MineSweeperOK" }), { installApp: "SoftwareOK.MineSweeperOK" });
 });
+
+test("background mode hides every foreground tool", () => {
+  const names = toolsFor([{ role: "user", content: "画一只猫并把画图切到前台，再打开设置" }], { canDraw: true, install: true, background: true }).map((t) => t.function.name);
+  assert.ok(!names.includes("draw"));
+  assert.ok(!names.includes("activate_app"));
+  assert.ok(!names.includes("open_settings"));
+  assert.ok(names.includes("observe"));
+  const fg = toolsFor([{ role: "user", content: "把计算器切到前台" }]).map((t) => t.function.name);
+  assert.ok(fg.includes("activate_app"));
+});

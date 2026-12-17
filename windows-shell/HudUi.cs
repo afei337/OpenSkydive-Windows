@@ -365,6 +365,40 @@ namespace OpenSkydiveHud
         }
     }
 
+    // Foreground / background run switch: background never moves the mouse, sends real input or
+    // changes the foreground window.
+    public class HudRunModeSwitch : Control
+    {
+        private readonly HudForm host;
+        private bool background;
+        public HudRunModeSwitch(HudForm h, string tip)
+        {
+            host = h;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent; Height = 30; Width = 120; Cursor = Cursors.Hand;
+            host.Tip.SetToolTip(this, tip);
+        }
+        public bool Background
+        {
+            get { return background; }
+            set { if (background != value) { background = value; Invalidate(); } }
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            HudPalette p = host.P;
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            RectangleF r = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
+            if (background) { HudDraw.FillRound(g, r, 15, Color.FromArgb(30, p.Accent)); HudDraw.StrokeRound(g, r, 15, HudDraw.Blend(p.Accent, p.Line, 0.35f), 1f); }
+            else { HudDraw.FillRound(g, r, 15, p.Panel); HudDraw.StrokeRound(g, r, 15, p.Line, 1f); }
+            RectangleF track = new RectangleF(10, 9, 26, 12);
+            HudDraw.FillRound(g, track, 6, background ? p.Accent : p.Line);
+            using (SolidBrush kb = new SolidBrush(background ? Color.White : p.Muted))
+                g.FillEllipse(kb, background ? 23 : 12, 11, 8, 8);
+            using (Font f = new Font("Microsoft YaHei UI", 8F, background ? FontStyle.Bold : FontStyle.Regular))
+                TextRenderer.DrawText(g, background ? "后台运行" : "前台运行", f, new Rectangle(42, 0, Width - 44, Height), background ? p.Text : p.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+        }
+    }
+
     public class HudActionButton : Control
     {
         private readonly HudForm host;

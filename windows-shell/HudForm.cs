@@ -37,6 +37,8 @@ namespace OpenSkydiveHud
         private HudModelButton modelBtn;
         private readonly HudModeButton[] modeBtns = new HudModeButton[3];
         private HudFailChip failChip;
+        private HudRunModeSwitch runModeSwitch;
+        private bool backgroundMode;
         private Panel composer;
         private TextBox input;
         private HudIconButton themeBtn, settingsBtn, minBtn, closeBtn, micBtn;
@@ -79,6 +81,7 @@ namespace OpenSkydiveHud
             ShellConfig sc = owner.GetShellConfig();
             light = !string.Equals(sc.HudTheme, "dark", StringComparison.OrdinalIgnoreCase);
             if (sc.HudReasoning == "precise" || sc.HudReasoning == "fast") effortMode = sc.HudReasoning;
+            backgroundMode = sc.HudBackgroundMode;
 
             FontBold = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold);
             FontBody = new Font("Microsoft YaHei UI", 8.8F);
@@ -154,6 +157,13 @@ namespace OpenSkydiveHud
             failChip.Click += new EventHandler(delegate { owner.ShowSettingsTab(2); });
             Controls.Add(failChip);
             failChip.Visible = false; // the failure limit is configured in Settings; no chip in the HUD
+
+            runModeSwitch = new HudRunModeSwitch(this, "点击切换前台运行 / 后台运行。后台运行时不会移动鼠标或抢占键盘输入（绘制等前台操作会禁用），下一次任务生效。");
+            runModeSwitch.Location = new Point(506, 471); runModeSwitch.Size = new Size(120, 30);
+            runModeSwitch.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            runModeSwitch.Background = backgroundMode;
+            runModeSwitch.Click += new EventHandler(delegate { ToggleBackgroundMode(); });
+            Controls.Add(runModeSwitch);
 
             composer = new Panel();
             composer.Location = new Point(14, 508); composer.Size = new Size(612, 58); composer.BackColor = P.Bg;
@@ -326,6 +336,7 @@ namespace OpenSkydiveHud
             footDot.BackColor = p.Bg; footStatus.BackColor = p.Bg; footRight.BackColor = p.Bg;
             footDot.ForeColor = statusColor; footStatus.ForeColor = p.Muted; footRight.ForeColor = p.Dim;
             themeBtn.SetIcon(light ? "sun" : "moon");
+            runModeSwitch.Invalidate();
             Invalidate(true);
             timeline.RefreshView();
         }
@@ -349,6 +360,18 @@ namespace OpenSkydiveHud
         private void SelectMode(int index)
         {
             SelectModeByKey(ModeKeys[index]);
+        }
+
+        public bool BackgroundMode { get { return backgroundMode; } }
+
+        private void ToggleBackgroundMode()
+        {
+            backgroundMode = !backgroundMode;
+            ShellConfig sc = owner.GetShellConfig();
+            sc.HudBackgroundMode = backgroundMode;
+            sc.Save();
+            runModeSwitch.Background = backgroundMode;
+            MainForm.Log("background mode=" + backgroundMode);
         }
 
         private static string Str(Dictionary<string, object> d, string k)

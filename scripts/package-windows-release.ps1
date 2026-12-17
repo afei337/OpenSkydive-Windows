@@ -13,7 +13,7 @@ if (-not $stageFull.StartsWith($distFull + [IO.Path]::DirectorySeparatorChar)) {
 if (Test-Path -LiteralPath $stageFull) { Remove-Item -LiteralPath $stageFull -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stageFull | Out-Null
 
-$files = @('package.json','package-lock.json','README.md','README-macOS.md','LICENSE','NOTICE.md','WINDOWS-INSTALL.md','VERSION','windows-start.cmd','windows-stop.cmd','windows-agent.cmd','windows-hud.cmd','windows-settings.cmd')
+$files = @('package.json','package-lock.json','README.md','README-macOS.md','LICENSE','NOTICE.md','WINDOWS-INSTALL.md','VERSION','windows-start.cmd','windows-stop.cmd','windows-agent.cmd','windows-hud.cmd','windows-settings.cmd','windows-ask.cmd')
 foreach ($f in $files) {
     $src = Join-Path $root $f
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stageFull $f) -Force }

@@ -26,6 +26,7 @@ namespace OpenSkydiveHud
         public string HudTheme { get; set; }
         public string HudReasoning { get; set; }
         public string FeedbackWebhook { get; set; }
+        public bool HudBackgroundMode { get; set; }
 
         public ShellConfig()
         {
@@ -37,6 +38,7 @@ namespace OpenSkydiveHud
             HudTheme = "light";
             HudReasoning = "refined";
             FeedbackWebhook = "";
+            HudBackgroundMode = false;
         }
 
         public static string ConfigDir
@@ -1107,6 +1109,7 @@ namespace OpenSkydiveHud
                     if (!string.IsNullOrEmpty(prov)) body["provider"] = prov;
                     string effort = hud.SelectedEffort;
                     if (!string.IsNullOrEmpty(effort)) body["effort"] = effort;
+                    if (hud.BackgroundMode) body["background"] = true;
                     PostJson("/agent", new JavaScriptSerializer().Serialize(body));
                 }
                 catch (Exception ex)
@@ -2159,6 +2162,7 @@ namespace OpenSkydiveHud
             nextShell.HudTheme = shell.HudTheme;
             nextShell.HudReasoning = shell.HudReasoning;
             nextShell.FeedbackWebhook = shell.FeedbackWebhook;
+            nextShell.HudBackgroundMode = shell.HudBackgroundMode;
             owner.ApplyShellConfig(nextShell);
             if (autoStartCheck.Checked != owner.IsAutoStart()) owner.SetAutoStart(autoStartCheck.Checked);
 

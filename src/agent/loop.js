@@ -25,8 +25,8 @@ const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
   // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", effort, failLimit = 0 }) {
-    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent });
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", effort, failLimit = 0, background = false }) {
+    Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent, background });
     this.effort = effort;
     this.failLimit = Number.isFinite(failLimit) && failLimit > 0 ? failLimit : 0;
     this.failures = 0;
@@ -213,7 +213,7 @@ export class AgentRun {
 
   saidMessages() { return this.said.map((content) => ({ role: "user", content })); }
 
-  tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing, install: this.installConfirmed() }); }
+  tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing, install: this.installConfirmed(), background: this.background }); }
 
   // install_app is offered only when the user asked to install (or agreed to our install question).
   installConfirmed() {
@@ -240,6 +240,12 @@ export class AgentRun {
     const callSig = name + "|" + String(call.function.arguments || "").replace(/\s+/g, " ").trim();
     if (this.failedCalls.has(callSig)) {
       const msg = "error: this exact call already failed earlier and was blocked instead of running again; do not repeat it — choose a different approach or tell the user what failed";
+      this.emit({ type: "tool", name, args, state: "started" });
+      this.emit({ type: "tool", name, state: "failed", ms: 0, note: msg });
+      return { call, text: msg };
+    }
+    if (this.background && (name === "draw" || name === "activate_app" || name === "open_settings")) {
+      const msg = "error: background mode is ON: this action would move the mouse/keyboard or change the foreground window, so it is disabled. Ask the user to switch the HUD to 前台运行 if this action is needed.";
       this.emit({ type: "tool", name, args, state: "started" });
       this.emit({ type: "tool", name, state: "failed", ms: 0, note: msg });
       return { call, text: msg };

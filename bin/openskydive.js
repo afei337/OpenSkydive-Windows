@@ -62,6 +62,9 @@ if (cmd === "serve") {
 } else if (cmd === "trust") {
   const { trust } = await import("../src/trust.js");
   process.exitCode = trust(rest);
+} else if (cmd === "ask") {
+  const { ask } = await import("../src/cli-ask.js");
+  process.exitCode = await ask(rest);
 } else {
-  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [-- <command>] | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
+  console.log("usage: openskydive serve [--port 18790] | mcp | restart | queue [-- <command>] | ask \"<instruction>\" | claude [-- <claude args>] | channel | doctor | trust allow|revoke <app> | trust list");
 }
