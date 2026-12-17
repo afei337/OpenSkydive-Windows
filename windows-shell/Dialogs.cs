@@ -318,7 +318,7 @@ namespace OpenSkydiveHud
     {
         // After deploying feedback-worker, put its URL here (or leave empty and let the user fill the
         // "反馈服务地址" field once; the value is saved in shell.json FeedbackWebhook).
-        private const string DefaultFeedbackApi = "";
+        private const string DefaultFeedbackApi = "https://openskydive-feedback.afei337.workers.dev/feedback";
         private readonly MainForm owner;
         private readonly ComboBox typeBox = new ComboBox();
         private readonly TextBox bodyBox = new TextBox();
