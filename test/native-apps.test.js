@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AppNames, foregroundPath } from "../src/executor/native/apps.js";
+import { resolveWindowsAppPath } from "../src/platform/win32.js";
 
 const FIND = 'ASN:0x0-0x351250f-"Tray": ASN:0x0-0x355054d-"剪映专业版": ASN:0x0-0x355254f-"剪映专业版":';
 const INFO = {
@@ -25,4 +26,17 @@ test("one process, names and paths pass through", async () => {
   assert.equal(await names.resolve("Calculator"), "Calculator");
   assert.equal(await names.resolve("/Applications/V.app"), "/Applications/V.app");
   assert.equal(foregroundPath("ASN:0x0-0x1-x:", []), null);
+});
+
+test("Windows App Paths aliases resolve to the registered executable", async () => {
+  const names = new AppNames({ winPaths: (name) => (name.toLowerCase() === "excel" ? "C:\\Office\\et.exe" : name) });
+  assert.equal(await names.resolve("Excel"), "C:\\Office\\et.exe");
+  assert.equal(await names.resolve("Notepad"), "Notepad");
+});
+
+test("resolveWindowsAppPath reads App Paths from reg query output", () => {
+  const out = "\r\nHKEY_LOCAL_MACHINE\\...\\App Paths\\testalias.exe\r\n    (Default)    REG_SZ    C:\\Apps\\testalias.exe\r\n";
+  const p = resolveWindowsAppPath("testalias", { runSync: () => out });
+  assert.match(p, /testalias\.exe$/i);
+  assert.match(p, /Apps/i);
 });

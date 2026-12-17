@@ -46,6 +46,21 @@ export function loadConfig(env = process.env) {
     executor: executorConfig(env, fromFile),
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
     logDir: env.OPENSKYDIVE_LOG_DIR || platform.stateDir(),
+    wechat: wechatConfig(env, fromFile),
+  };
+}
+
+// Local WeChat (Weixin 4.x) incremental reader. Off only when explicitly configured; the service
+// degrades to "unavailable" when no WeChat data root or key file exists on this machine.
+export function wechatConfig(env = process.env, fromFile = {}) {
+  const w = fromFile.wechat ?? {};
+  return {
+    enabled: w.enabled !== false && env.OPENSKYDIVE_WECHAT !== "0",
+    dataRoot: env.OPENSKYDIVE_WECHAT_ROOT || w.dataRoot || null,
+    keysFile: env.OPENSKYDIVE_WECHAT_KEYS || w.keysFile || null,
+    privateDir: env.OPENSKYDIVE_WECHAT_DIR || w.privateDir || null,
+    pollMs: Number(env.OPENSKYDIVE_WECHAT_POLL_MS || w.pollMs || 5000),
+    selfUsername: w.selfUsername || null,
   };
 }
 

@@ -9,9 +9,13 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { Runtime, VERSION } from "./tools.js";
 import { RunManager } from "./agent/runs.js";
 import { agentRoute } from "./agent/http.js";
+import { loadConfig } from "./config.js";
+import { Vision } from "./vision/index.js";
 import { platform } from "./platform/index.js";
 import { mcpLine } from "./mcplog.js";
 import { modelStatus, noteClient } from "./status.js";
+import { WechatWatcher } from "./wechat/index.js";
+import { createWechatRoute } from "./wechat/http.js";
 
 const GENERIC_UA = /^(node|undici|curl|python|axios|got|fetch|mozilla)/i;
 
@@ -40,6 +44,16 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
   const rt = new Runtime();
   const runs = new RunManager(rt);
+  const wechat = new WechatWatcher(rt.cfg);
+  rt.wechat = wechat;
+  const wechatRoute = createWechatRoute(wechat);
+  if (wechat.enabled) {
+    wechat.on("messages", (messages, summary) => {
+      const conversations = [...new Set(messages.map((m) => m.conversation))].slice(0, 5);
+      runs.publish({ type: "wechat", count: messages.length, conversations, pending: summary?.pending ?? 0 });
+    });
+    wechat.start();
+  }
   const started = new Date().toISOString();
   const seen = {};
   const sessions = new Map();
@@ -55,7 +69,22 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       return;
     }
     if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
+    if (url.pathname === "/config/reload" && req.method === "POST") {
+      try {
+        const cfg = loadConfig();
+        rt.cfg = cfg;
+        rt.engine.vision = new Vision(cfg.provider);
+        rt.log(`config reloaded: provider=${cfg.provider.name} model=${cfg.provider.model}`);
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ ok: true, provider: cfg.provider.name, model: cfg.provider.model, providers: cfg.providers.map((p) => p.name) }));
+      } catch (e) {
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+      return;
+    }
     if (url.pathname === "/events" || url.pathname.startsWith("/agent")) return agentRoute(req, res, url, runs);
+    if (url.pathname === "/wechat" || url.pathname.startsWith("/wechat/")) return wechatRoute(req, res, url);
     if (url.pathname.startsWith("/channel/")) return runs.channel.route(req, res, url);
     if (url.pathname !== "/mcp") { res.writeHead(404).end(); return; }
     try {
@@ -79,7 +108,7 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
   });
 
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
-  const stop = async () => { runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
+  const stop = async () => { wechat.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   return http;
 }

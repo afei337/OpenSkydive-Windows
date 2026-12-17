@@ -41,7 +41,7 @@ export async function agentRoute(req, res, url, runs) {
   try {
     if (url.pathname === "/agent") {
       if (body.thread !== undefined && body.thread !== "continue" && body.thread !== "new") throw new Error('thread must be "continue" or "new"');
-      const run = runs.start(body.instruction, { provider: body.provider, maxTurns: body.max_turns, context: body.context, thread: body.thread });
+      const run = runs.start(body.instruction, { provider: body.provider, maxTurns: body.max_turns, context: body.context, thread: body.thread, effort: body.effort });
       return json(res, 200, { run_id: run.id, thread_id: run.threadId });
     }
     if (url.pathname === "/agent/steer") {

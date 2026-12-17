@@ -23,7 +23,7 @@ export class NativeExecutor {
     this.canDraw = deps.draw ?? platform.draw;
     this.sizes = new Map();
     this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
-    this.names = deps.names ?? new AppNames();
+    this.names = deps.names ?? new AppNames(platform.appPath ? { winPaths: platform.appPath } : {});
     this.dumps = new Map(); // app -> last AX dump, whose indices the helper still holds
     this.scaleDown = deps.scaleDown ?? scaleDown;
     // The Windows helper is not verified with overlapping requests yet: it keeps one request at a time.

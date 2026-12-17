@@ -159,3 +159,88 @@ test("an unrequested activate_app is refused and never runs", async () => {
   assert.match(tool.content, /^error: the user did not ask/);
   assert.ok(!llm.requests[0].tools.some((t) => t.function.name === "activate_app"), "not offered to the model");
 });
+
+test("on Windows a successful draw closes the run without offering tools again", { skip: process.platform !== "win32" }, async () => {
+  const llm = await fakeLLM([
+    [call(0, { id: "d", function: { name: "draw", arguments: JSON.stringify({ app: "Paint", lines: [[[10, 10], [20, 20], [30, 10]]] }) } }), finish("tool_calls")],
+    [text("should not be requested")],
+  ]);
+  const x = new FakeExecutor();
+  x.drawFront = async () => ({ segments: 2 });
+  const brain = new ChatBrain({ name: "fake", baseUrl: llm.url, model: "m" });
+  const run = new AgentRun({ id: "r1", instruction: "画一个三角形", brain, rt: rtFor(x), emit: () => {}, canDraw: true, drawing: true });
+  const res = await run.start();
+  llm.close();
+  assert.equal(res.ok, true);
+  assert.equal(res.text, "已经在画图里画好了。");
+  assert.equal(llm.requests.length, 1, "no model turn after the draw");
+});
+
+test("Paint refuses background keys on Windows with a clear reason", { skip: process.platform !== "win32" }, async () => {
+  const llm = await fakeLLM([
+    [call(0, { id: "k", function: { name: "press_key", arguments: JSON.stringify({ app: "Paint", key: "ctrl+a" }) } }), finish("tool_calls")],
+    [text("无法在后台按键。")],
+  ]);
+  const x = new FakeExecutor();
+  const { run } = runWith(llm.url, x);
+  await run.start();
+  llm.close();
+  const tool = llm.requests[1].messages.find((m) => m.role === "tool");
+  assert.match(tool.content, /XAML window/);
+  assert.deepEqual(x.log, [], "nothing reached the executor");
+});
+
+test("a per-run reasoning effort overrides the provider default", async () => {
+  const llm = await fakeLLM([[text("a")], [text("b")]]);
+  const brain = new ChatBrain({ name: "fake", baseUrl: llm.url, model: "m", extraBody: { temperature: 0 } });
+  await brain.turn({ messages: [], tools: [] });
+  await brain.turn({ messages: [], tools: [], reasoningEffort: "high" });
+  llm.close();
+  assert.ok(!("reasoning_effort" in llm.requests[0]));
+  assert.equal(llm.requests[1].reasoning_effort, "high");
+});
+
+test("consecutive tool failures stop at the configured limit", async () => {
+  const bad = call(0, { id: "a", function: { name: "activate_app", arguments: '{"app": "Calculator"}' } });
+  const llm = await fakeLLM([[bad, finish("tool_calls")], [bad, finish("tool_calls")], [text("should not be requested")]]);
+  const brain = new ChatBrain({ name: "fake", baseUrl: llm.url, model: "m" });
+  const run = new AgentRun({ id: "r1", instruction: "compute 2+2", brain, rt: rtFor(new FakeExecutor()), emit: () => {}, failLimit: 2 });
+  const res = await run.start();
+  llm.close();
+  assert.equal(res.ok, false);
+  assert.match(res.text, /2 tool failures in a row \(limit 2\)/);
+  assert.equal(llm.requests.length, 2, "stopped right at the limit");
+});
+
+test("reasoning deltas are emitted as thought events", async () => {
+  const llm = await fakeLLM([[
+    { choices: [{ delta: { reasoning_content: "plan the answer" } }] },
+    text("Done."),
+  ]]);
+  const { run, events } = runWith(llm.url, new FakeExecutor(), "hi");
+  const res = await run.start();
+  llm.close();
+  assert.equal(res.ok, true);
+  assert.ok(events.some((e) => e.type === "thought" && e.delta === "plan the answer"));
+});
+
+test("a failed call adds a reflection nudge and blocks the exact same call again", async () => {
+  const bad = call(0, { id: "a", function: { name: "activate_app", arguments: '{"app": "Calculator"}' } });
+  const llm = await fakeLLM([[bad, finish("tool_calls")], [bad, finish("tool_calls")], [text("无法在后台操作。")]]);
+  const { run } = runWith(llm.url, new FakeExecutor(), "compute 2+2");
+  const res = await run.start();
+  llm.close();
+  assert.equal(res.ok, true);
+  assert.ok(llm.requests[1].messages.some((m) => m.role === "user" && typeof m.content === "string" && m.content.includes("Do not repeat the same call")), "reflection nudge after a failure");
+  const tool2 = llm.requests[2].messages.filter((m) => m.role === "tool").at(-1);
+  assert.match(tool2.content, /already failed earlier and was blocked/);
+});
+
+test("winget tools: search always available on Windows, install only with confirmation", () => {
+  const names = (opt) => toolsFor([{ role: "user", content: "打开扫雷" }], opt).map((t) => t.function.name);
+  if (process.platform === "win32") assert.ok(names().includes("search_apps"));
+  assert.ok(!names({}).includes("install_app"));
+  if (process.platform === "win32") assert.ok(names({ install: true }).includes("install_app"));
+  assert.deepEqual(toPlan("search_apps", { query: "minesweeper" }), { searchApps: "minesweeper" });
+  assert.deepEqual(toPlan("install_app", { package: "SoftwareOK.MineSweeperOK" }), { installApp: "SoftwareOK.MineSweeperOK" });
+});

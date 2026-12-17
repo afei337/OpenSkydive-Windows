@@ -23,6 +23,9 @@ namespace OpenSkydiveHud
         public string UpdateRepo { get; set; }
         public bool OnboardingDone { get; set; }
         public int HudAutoHideSeconds { get; set; }
+        public string HudTheme { get; set; }
+        public string HudReasoning { get; set; }
+        public string FeedbackWebhook { get; set; }
 
         public ShellConfig()
         {
@@ -31,6 +34,9 @@ namespace OpenSkydiveHud
             VoiceHotkey = "Ctrl+Alt+Space";
             UpdateRepo = "";
             HudAutoHideSeconds = 45;
+            HudTheme = "light";
+            HudReasoning = "refined";
+            FeedbackWebhook = "";
         }
 
         public static string ConfigDir
@@ -54,6 +60,9 @@ namespace OpenSkydiveHud
                         if (string.IsNullOrWhiteSpace(cfg.VoiceHotkey)) cfg.VoiceHotkey = "Ctrl+Alt+Space";
                         if (cfg.UpdateRepo == null) cfg.UpdateRepo = "";
                         if (cfg.HudAutoHideSeconds <= 0) cfg.HudAutoHideSeconds = 45;
+                        if (string.IsNullOrWhiteSpace(cfg.HudTheme)) cfg.HudTheme = "light";
+                        if (string.IsNullOrWhiteSpace(cfg.HudReasoning)) cfg.HudReasoning = "refined";
+                        if (cfg.FeedbackWebhook == null) cfg.FeedbackWebhook = "";
                         return cfg;
                     }
                 }
@@ -449,8 +458,8 @@ namespace OpenSkydiveHud
 
             hud = new HudForm(this);
             commandBar = new CommandBarForm(this);
-            voice.TextRecognized += delegate(string text) { Log("voice recognized: " + text); Ui(delegate { commandBar.InsertDictation(text); }); };
-            voice.StatusChanged += delegate(string status) { Ui(delegate { commandBar.SetVoiceStatus(status); Log("voice: " + status); }); };
+            voice.TextRecognized += delegate(string text) { Log("voice recognized: " + text); Ui(delegate { if (hud.Visible) hud.InsertDictation(text); else commandBar.InsertDictation(text); }); };
+            voice.StatusChanged += delegate(string status) { Ui(delegate { commandBar.SetVoiceStatus(status); hud.SetVoiceStatus(status); Log("voice: " + status); }); };
             BuildTray();
 
             this.Load += new EventHandler(MainForm_Load);
@@ -470,24 +479,7 @@ namespace OpenSkydiveHud
 
         private Icon CreateTrayIcon()
         {
-            Bitmap bmp = new Bitmap(32, 32);
-            using (Graphics g = Graphics.FromImage(bmp))
-            {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.Clear(Color.Transparent);
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(37, 99, 235)))
-                    g.FillEllipse(bg, 1, 1, 30, 30);
-                using (Font f = new Font("Segoe UI", 17, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (SolidBrush fg = new SolidBrush(Color.White))
-                using (StringFormat sf = new StringFormat())
-                {
-                    sf.Alignment = StringAlignment.Center;
-                    sf.LineAlignment = StringAlignment.Center;
-                    g.DrawString("O", f, fg, new RectangleF(0, 0, 32, 32), sf);
-                }
-            }
-            IntPtr h = bmp.GetHicon();
-            return Icon.FromHandle(h);
+            try { return Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { return SystemIcons.Application; }
         }
 
         private void BuildTray()
@@ -503,7 +495,7 @@ namespace OpenSkydiveHud
             stopItem.Click += new EventHandler(delegate { StopRun(); });
             voiceItem = new ToolStripMenuItem("语音听写");
             voiceItem.Click += new EventHandler(delegate { ToggleVoice(); });
-            ToolStripMenuItem onboardingItem = new ToolStripMenuItem("权限与设备引导...");
+            ToolStripMenuItem onboardingItem = new ToolStripMenuItem("设备与权限检查...");
             onboardingItem.Click += new EventHandler(delegate { ShowOnboarding(); });
             ToolStripMenuItem hudItem = new ToolStripMenuItem("显示/隐藏 HUD");
             hudItem.Click += new EventHandler(delegate { ToggleHud(); });
@@ -512,12 +504,14 @@ namespace OpenSkydiveHud
             autoStartItem = new ToolStripMenuItem("开机自动启动");
             autoStartItem.Checked = IsAutoStart();
             autoStartItem.Click += new EventHandler(delegate { SetAutoStart(!autoStartItem.Checked); });
-            ToolStripMenuItem modelItem = new ToolStripMenuItem("打开模型配置");
-            modelItem.Click += new EventHandler(delegate { OpenFile(Path.Combine(ShellConfig.ConfigDir, "config.json")); });
+            ToolStripMenuItem modelItem = new ToolStripMenuItem("模型管理...");
+            modelItem.Click += new EventHandler(delegate { ShowModelManager(); });
             ToolStripMenuItem updateItem = new ToolStripMenuItem("检查更新...");
             updateItem.Click += new EventHandler(delegate { CheckForUpdates(); });
-            ToolStripMenuItem guideItem = new ToolStripMenuItem("打开使用说明");
-            guideItem.Click += new EventHandler(delegate { OpenFile(Path.Combine(ProjectRoot, "WINDOWS-INSTALL.md")); });
+            ToolStripMenuItem guideItem = new ToolStripMenuItem("使用说明");
+            guideItem.Click += new EventHandler(delegate { OpenManual(); });
+            ToolStripMenuItem feedbackItem = new ToolStripMenuItem("意见反馈...");
+            feedbackItem.Click += new EventHandler(delegate { ShowFeedback(); });
             ToolStripMenuItem exitItem = new ToolStripMenuItem("退出托盘界面（服务继续运行）");
             exitItem.Click += new EventHandler(delegate { Close(); });
 
@@ -532,6 +526,7 @@ namespace OpenSkydiveHud
             trayMenu.Items.Add(modelItem);
             trayMenu.Items.Add(updateItem);
             trayMenu.Items.Add(guideItem);
+            trayMenu.Items.Add(feedbackItem);
             trayMenu.Items.Add(new ToolStripSeparator());
             trayMenu.Items.Add(exitItem);
             tray.ContextMenuStrip = trayMenu;
@@ -556,7 +551,6 @@ namespace OpenSkydiveHud
                 openSettings.Tick += new EventHandler(delegate { openSettings.Stop(); openSettings.Dispose(); ShowSettings(); });
                 openSettings.Start();
             }
-            tray.ShowBalloonTip(3500, "OpenSkydive 已运行", "托盘已启动。按 " + config.CommandHotkey + " 打开指令栏，按 " + config.StopHotkey + " 停止任务。", ToolTipIcon.Info);
         }
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
@@ -690,9 +684,10 @@ namespace OpenSkydiveHud
                 ShowBalloon("语音听写不可用", voice.Status, ToolTipIcon.Warning);
                 return;
             }
-            if (!commandBar.Visible) commandBar.ShowBar();
+            if (!hud.Visible && !commandBar.Visible) hud.ShowHud();
             if (voice.Listening) voice.Stop();
             else voice.Start();
+            hud.SetVoiceListening(voice.Listening);
             commandBar.SetVoiceListening(voice.Listening);
         }
 
@@ -712,8 +707,8 @@ namespace OpenSkydiveHud
 
         public void ShowCommandBar()
         {
-            if (commandBar.Visible) commandBar.Hide();
-            else commandBar.ShowBar();
+            if (hud.Visible && hud.ContainsFocus) hud.HideHud();
+            else hud.ShowAndFocus();
         }
 
         public void ToggleHud()
@@ -728,6 +723,51 @@ namespace OpenSkydiveHud
             {
                 f.ShowDialog();
             }
+        }
+
+        public void ShowSettingsTab(int tab)
+        {
+            using (FullSettingsForm f = new FullSettingsForm(this, config, tab))
+            {
+                f.ShowDialog();
+            }
+            hud.RefreshFailLimit();
+        }
+
+        public void ShowModelManager()
+        {
+            using (ModelManagerForm f = new ModelManagerForm(this))
+            {
+                f.ShowDialog();
+            }
+            hud.RefreshModels();
+            hud.RefreshFailLimit();
+        }
+
+        public void ShowFeedback()
+        {
+            using (FeedbackForm f = new FeedbackForm(this))
+            {
+                f.ShowDialog();
+            }
+        }
+
+        public void OpenManual()
+        {
+            string html = Path.Combine(ProjectRoot, "docs", "OpenSkydive-HUD-Manual.html");
+            if (File.Exists(html))
+            {
+                try { Process.Start(new ProcessStartInfo(html) { UseShellExecute = true }); return; } catch { }
+            }
+            OpenFile(Path.Combine(ProjectRoot, "WINDOWS-INSTALL.md"));
+        }
+
+        public void ReloadConfigAndRefresh()
+        {
+            try { PostJson("/config/reload", "{}"); }
+            catch (Exception ex) { Log("config reload failed: " + ex.Message); }
+            hud.RefreshModels();
+            hud.RefreshFailLimit();
         }
 
         private void ShowBalloon(string title, string text, ToolTipIcon icon)
@@ -798,7 +838,6 @@ namespace OpenSkydiveHud
             {
                 if (ServiceHealthy())
                 {
-                    if (notify) Ui(delegate { ShowBalloon("OpenSkydive 服务已启动", ApiBase + "/mcp", ToolTipIcon.Info); });
                     return;
                 }
                 Thread.Sleep(250);
@@ -1064,6 +1103,10 @@ namespace OpenSkydiveHud
                     Dictionary<string, object> body = new Dictionary<string, object>();
                     body["instruction"] = text;
                     body["max_turns"] = 20;
+                    string prov = hud.SelectedProvider;
+                    if (!string.IsNullOrEmpty(prov)) body["provider"] = prov;
+                    string effort = hud.SelectedEffort;
+                    if (!string.IsNullOrEmpty(effort)) body["effort"] = effort;
                     PostJson("/agent", new JavaScriptSerializer().Serialize(body));
                 }
                 catch (Exception ex)
@@ -1179,57 +1222,12 @@ namespace OpenSkydiveHud
         private void HandleEvent(Dictionary<string, object> ev)
         {
             string type = Str(ev, "type");
-            string rid = Str(ev, "run_id");
-            if (rid.Length > 0 && rid != currentRunId)
-            {
-                currentRunId = rid;
-                hasStreamedText = false;
-            }
-            if (type == "status")
-            {
-                string state = Str(ev, "state");
-                string msg = Str(ev, "message");
-                if (state == "planning") hud.SetStatus("正在规划…");
-                else if (state == "acting") hud.SetStatus("正在操作…");
-                else if (state == "done") hud.SetStatus("完成");
-                else if (state == "stopped") hud.SetStatus("已停止");
-                else if (state == "error") { hud.SetStatus("出错"); if (msg.Length > 0) hud.AppendLine(msg); }
-                hud.ShowHud();
-            }
-            else if (type == "text")
-            {
-                hasStreamedText = true;
-                hud.Append(Str(ev, "delta"));
-            }
-            else if (type == "step")
-            {
-                string action = Str(ev, "action");
-                string app = Str(ev, "app");
-                string label = Str(ev, "label");
-                hud.SetDetail("操作: " + action + " " + app + (label.Length > 0 ? " — " + label : ""));
-            }
-            else if (type == "tool")
-            {
-                string name = Str(ev, "name");
-                string state = Str(ev, "state");
-                string note = Str(ev, "note");
-                if (state == "failed") hud.SetDetail("工具失败: " + name + (note.Length > 0 ? " — " + note : ""));
-                else hud.SetDetail("工具: " + name + " " + state);
-            }
-            else if (type == "turn")
-            {
-                hud.SetDetail("第 " + Num(ev, "n") + " 轮 · 工具调用 " + Num(ev, "tool_calls") + " 次");
-            }
-            else if (type == "final")
+            try { hud.ApplyEvent(ev); } catch (Exception ex) { Log("hud event failed: " + ex.Message); }
+            if (type == "final")
             {
                 bool ok = Bool(ev, "ok");
                 string text = Str(ev, "text");
                 Log("final ok=" + ok + " turns=" + Num(ev, "turns") + " text=" + (text.Length > 120 ? text.Substring(0, 120) : text));
-                hud.SetStatus(ok ? "完成" : "未完成");
-                if (!hasStreamedText && text.Length > 0) { hud.AppendLine(""); hud.AppendLine(text); }
-                hud.SetDetail("共 " + Num(ev, "turns") + " 轮 · " + Num(ev, "tool_calls") + " 次工具调用 · " + (Num(ev, "ms") / 1000.0).ToString("0.0") + " 秒");
-                hud.ShowHud();
-                hud.ScheduleAutoHide();
             }
         }
 
@@ -1245,7 +1243,7 @@ namespace OpenSkydiveHud
         }
     }
 
-    public class HudForm : Form
+    public class LegacyHudForm : Form
     {
         private readonly MainForm owner;
         private readonly Label statusLabel = new Label();
@@ -1254,7 +1252,7 @@ namespace OpenSkydiveHud
         private readonly System.Windows.Forms.Timer hideTimer = new System.Windows.Forms.Timer();
         private bool allowClose;
 
-        public HudForm(MainForm owner)
+        public LegacyHudForm(MainForm owner)
         {
             this.owner = owner;
             Text = "OpenSkydive HUD";
@@ -1728,6 +1726,7 @@ namespace OpenSkydiveHud
         private readonly ComboBox deciderCombo = new ComboBox();
         private readonly ComboBox memoryCombo = new ComboBox();
         private readonly TextBox maxTurnsBox = new TextBox();
+        private readonly TextBox failLimitBox = new TextBox();
         private readonly TextBox instructionsBox = new TextBox();
         private readonly CheckBox realtimeCheck = new CheckBox();
 
@@ -1822,10 +1821,13 @@ namespace OpenSkydiveHud
             voiceBox.Text = shell.VoiceHotkey;
             page.Controls.Add(voiceBox);
 
-            AddLabel(page, "GitHub 仓库 (owner/repo)", 22, 146);
+            AddLabel(page, "GitHub 仓库 (只读)", 22, 146);
             repoBox.Location = new Point(190, 142);
             repoBox.Size = new Size(300, 28);
             repoBox.Text = shell.UpdateRepo ?? "";
+            repoBox.ReadOnly = true;
+            repoBox.TabStop = false;
+            repoBox.BackColor = Color.FromArgb(241, 245, 249);
             page.Controls.Add(repoBox);
 
             AddLabel(page, "HUD 自动隐藏（秒）", 22, 186);
@@ -1841,14 +1843,14 @@ namespace OpenSkydiveHud
             page.Controls.Add(autoStartCheck);
 
             Label auth = new Label();
-            auth.Text = "Windows 不需要 macOS 的屏幕录制、辅助功能和输入监控授权。请使用下面的“权限与设备引导”检查服务、UI Automation、窗口捕获、麦克风隐私和语音识别器。";
+            auth.Text = "使用下面的“设备与权限检查”检查 OpenSkydive 服务、UI Automation、窗口捕获、麦克风隐私和语音识别器。";
             auth.Location = new Point(22, 262);
             auth.Size = new Size(570, 52);
             auth.ForeColor = Color.FromArgb(75, 85, 99);
             page.Controls.Add(auth);
 
             Button onboarding = new Button();
-            onboarding.Text = "权限与设备引导...";
+            onboarding.Text = "设备与权限检查...";
             onboarding.Location = new Point(22, 326);
             onboarding.Size = new Size(160, 32);
             onboarding.Click += new EventHandler(delegate { owner.ShowOnboarding(); });
@@ -1860,6 +1862,13 @@ namespace OpenSkydiveHud
             restart.Size = new Size(170, 32);
             restart.Click += new EventHandler(delegate { owner.RestartServiceAsync(); });
             page.Controls.Add(restart);
+
+            Button feedbackBtn = new Button();
+            feedbackBtn.Text = "意见反馈...";
+            feedbackBtn.Location = new Point(374, 326);
+            feedbackBtn.Size = new Size(150, 32);
+            feedbackBtn.Click += new EventHandler(delegate { owner.ShowFeedback(); });
+            page.Controls.Add(feedbackBtn);
 
             Button micPrivacy = new Button();
             micPrivacy.Text = "麦克风隐私设置";
@@ -1983,6 +1992,13 @@ namespace OpenSkydiveHud
             note.ForeColor = Color.FromArgb(107, 114, 128);
             page.Controls.Add(note);
 
+            Button manageModels = new Button();
+            manageModels.Text = "打开模型管理（添加 / 删除 / 切换默认）...";
+            manageModels.Location = new Point(190, 370);
+            manageModels.Size = new Size(300, 32);
+            manageModels.Click += new EventHandler(delegate { owner.ShowModelManager(); });
+            page.Controls.Add(manageModels);
+
             string current = cfg.ContainsKey("provider") ? GetStr(cfg, "provider") : "";
             if (current.Length > 0) providerCombo.SelectedItem = current;
             if (providerCombo.SelectedIndex < 0 && providerCombo.Items.Count > 0) providerCombo.SelectedIndex = 0;
@@ -2072,6 +2088,12 @@ namespace OpenSkydiveHud
             maxTurnsBox.Text = GetStr(agent, "maxTurns");
             page.Controls.Add(maxTurnsBox);
 
+            AddLabel(page, "连续失败上限", 320, 182, 100);
+            failLimitBox.Location = new Point(430, 178);
+            failLimitBox.Size = new Size(70, 28);
+            failLimitBox.Text = agent.ContainsKey("failLimit") && agent["failLimit"] != null ? agent["failLimit"].ToString() : "3";
+            page.Controls.Add(failLimitBox);
+
             realtimeCheck.Text = "启用实时语音模型 (agent.realtime)";
             realtimeCheck.AutoSize = true;
             realtimeCheck.Location = new Point(190, 218);
@@ -2134,6 +2156,9 @@ namespace OpenSkydiveHud
             nextShell.HudAutoHideSeconds = hideSeconds;
             nextShell.OnboardingDone = shell.OnboardingDone;
             nextShell.UpdateRepo = repoBox.Text.Trim();
+            nextShell.HudTheme = shell.HudTheme;
+            nextShell.HudReasoning = shell.HudReasoning;
+            nextShell.FeedbackWebhook = shell.FeedbackWebhook;
             owner.ApplyShellConfig(nextShell);
             if (autoStartCheck.Checked != owner.IsAutoStart()) owner.SetAutoStart(autoStartCheck.Checked);
 
@@ -2169,6 +2194,9 @@ namespace OpenSkydiveHud
             int maxTurns;
             if (int.TryParse(maxTurnsBox.Text.Trim(), out maxTurns) && maxTurns > 0) agent["maxTurns"] = maxTurns;
             else agent.Remove("maxTurns");
+            int failLimit;
+            if (int.TryParse(failLimitBox.Text.Trim(), out failLimit) && failLimit > 0) agent["failLimit"] = Math.Min(20, failLimit);
+            else agent["failLimit"] = 3;
 
             string error;
             if (!owner.SaveServiceConfig(cfg, out error))
@@ -2200,7 +2228,7 @@ namespace OpenSkydiveHud
         public OnboardingForm(MainForm main)
         {
             owner = main;
-            Text = "OpenSkydive 权限与设备引导";
+            Text = "OpenSkydive 设备与权限检查";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -2212,13 +2240,13 @@ namespace OpenSkydiveHud
             BackColor = Color.FromArgb(249, 250, 251);
 
             Label title = new Label();
-            title.Text = "Windows 权限与设备引导";
+            title.Text = "设备与权限检查（Windows）";
             title.Font = new Font("Microsoft YaHei UI", 14F, FontStyle.Bold);
             title.AutoSize = true;
             title.Location = new Point(22, 18);
 
             Label subtitle = new Label();
-            subtitle.Text = "Windows 不需要 macOS 的屏幕录制、辅助功能和输入监控授权。这里检查等效的 Windows 条件。";
+            subtitle.Text = "检查 OpenSkydive 服务、UI Automation、窗口捕获、麦克风隐私和语音识别器是否就绪。";
             subtitle.Location = new Point(24, 52);
             subtitle.Size = new Size(630, 24);
             subtitle.ForeColor = Color.FromArgb(75, 85, 99);
@@ -2302,7 +2330,7 @@ namespace OpenSkydiveHud
                 sb.AppendLine((micValue == "Allow" ? "[通过] " : "[需处理] ") + "Windows 麦克风隐私：" + (micValue.Length > 0 ? micValue : "未设置/未知"));
                 sb.AppendLine((owner.Voice.Available ? "[通过] " : "[需处理] ") + "语音听写：" + owner.Voice.Status);
                 sb.AppendLine("[信息] 全局快捷键：" + owner.GetHotkeyStatus());
-                sb.AppendLine("[信息] Windows 无需 macOS TCC 权限；管理员窗口需由管理员 helper 控制。");
+                sb.AppendLine("[信息] 管理员窗口需由管理员 helper 控制；普通窗口可在后台操作。");
                 sb.AppendLine();
                 sb.AppendLine("执行器 doctor：");
                 string doc = RunDoctor();

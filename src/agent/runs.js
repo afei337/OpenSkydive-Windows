@@ -21,6 +21,7 @@ import { Resident } from "./resident.js";
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
 const MODES = ["continue", "new", "same"];
+const EFFORTS = ["none", "low", "high", "max"];
 
 export class RunManager {
   // `brains` (tests): { planner(provider) -> brain, memory() -> brain } in place of real ones.
@@ -83,9 +84,10 @@ export class RunManager {
   // Start a run on a thread ("continue": the current one unless idle; "new"; "same": the current
   // one even if idle). A run in progress is stopped first, and the new run waits for it to settle
   // before it touches the thread log.
-  start(instruction, { provider, maxTurns, context, thread = "continue" } = {}) {
+  start(instruction, { provider, maxTurns, context, thread = "continue", effort } = {}) {
     if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
     if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
+    if (effort !== undefined && !EFFORTS.includes(effort)) throw new Error(`effort must be one of ${EFFORTS.join(", ")}`);
     const fast = this.resident.tryStart(instruction, { context, thread, provider });
     if (fast) return fast;
     const settings = agentSettings(this.rt);
@@ -103,6 +105,8 @@ export class RunManager {
     const run = new AgentRun({
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
       agent: agentName(p.model || p.name),
+      effort,
+      failLimit: Math.min(20, Math.max(1, Number(settings.failLimit) || 3)),
       maxTurns: maxTurns ?? settings.maxTurns,
       system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (drawing ? drawNote(canDraw) : ""),
     });

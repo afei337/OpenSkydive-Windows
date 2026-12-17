@@ -19,7 +19,7 @@ export class ChatBrain {
 
   // One model turn. Resolves { text, toolCalls, finishReason, ms, firstTokenMs }; rejects with
   // the signal's reason when aborted (steer or stop).
-  async turn({ messages, tools, signal, onText, onThought, onToolCall, onRetry }) {
+  async turn({ messages, tools, signal, onText, onThought, onToolCall, onRetry, reasoningEffort }) {
     const t0 = Date.now();
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(new Error(`model timeout after ${this.timeoutMs} ms`)), this.timeoutMs);
@@ -30,6 +30,8 @@ export class ChatBrain {
     try {
       if (signal?.aborted) throw signal.reason;
       const body = { model: this.model, messages, tools, stream: true, max_tokens: this.maxTokens, ...this.extraBody };
+      // Per-run effort from the HUD (refined/precise/fast) overrides the provider's default.
+      if (reasoningEffort !== undefined) body.reasoning_effort = reasoningEffort;
       const res = await this.post(JSON.stringify(body), headers, ctl.signal, onRetry);
       const acc = new ToolCallAccumulator(onToolCall);
       let text = "";

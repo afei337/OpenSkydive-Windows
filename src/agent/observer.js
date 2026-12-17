@@ -6,7 +6,7 @@
 // fails or returns nothing usable, raw history stays.
 import { tokens, cutPoint, meta } from "./projection.js";
 
-export const OBSERVER_PROMPT = `You keep the working memory of an agent that operates macOS apps for one user.
+export const OBSERVER_PROMPT = `You keep the working memory of an agent that operates desktop apps for one user.
 You read a transcript of the agent's latest work and write observations: short facts the agent will need
 later, after the transcript is gone.
 
@@ -18,7 +18,7 @@ behaves; 🟢 minor detail; ✅ a task finished, with its result.
 
 Rules:
 - Every "User:" line of the transcript gets its own 🔴 line that quotes it word for word, in the user's own
-  language and script (never translate it), e.g. * 🔴 (09:12) User: "把结果填到 TextEdit 新文档里".
+  language and script (never translate it), e.g. * 🔴 (09:12) User: "把结果填到新文档里".
 - Record outcomes and every value read from the screen exactly as shown.
 - Record what worked and what failed in each app (keys, approach), so the agent does not repeat a mistake.
 - Never record element numbers or indices (they change between reads) and never copy accessibility trees.
@@ -32,7 +32,7 @@ Secondary: <other open requests, or "none">
 </current-task>
 Write nothing else.`;
 
-export const REFLECTOR_PROMPT = `You condense the working memory of an agent that operates macOS apps for one user.
+export const REFLECTOR_PROMPT = `You condense the working memory of an agent that operates desktop apps for one user.
 Rewrite the observations you are given to about half their length:
 - keep the format: the "Date:" headers exactly as given (never invent or change one), lines "* <priority> (HH:MM) <fact>", indented "   -> " action lines;
 - keep every 🔴 line (the user's goals, corrections and preferences) word for word;

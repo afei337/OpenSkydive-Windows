@@ -32,6 +32,21 @@ export const AGENT_TOOLS = [
   fn("open_settings", SETTINGS_HELP, {}, []),
 ];
 
+// Windows-only: find/install an app when the requested one is not installed. install_app is only
+// offered after the user confirmed installation (see AgentRun.installConfirmed).
+const WINGET_TOOLS = [
+  fn("search_apps", "Search installable Windows apps with winget (read-only). Use this when the user's app is not installed; then ask the user before installing anything.",
+    { query: { type: "string" } }, ["query"]),
+  fn("install_app", "Install a Windows app with winget. Call only after the user explicitly confirmed the installation. package: the exact winget id (for example SoftwareOK.MineSweeperOK).",
+    { package: { type: "string" } }, ["package"]),
+];
+
+// Local WeChat incremental reader (read-only, from the encrypted SQLite snapshot; no screen/UI).
+const WECHAT_TOOLS = [
+  fn("read_wechat", "Read local WeChat messages from disk, read-only (no screenshot, no UI clicks, no sending). mode 'new' returns messages received since the last read and acknowledges them; mode 'recent' returns the latest messages without acknowledging. Use this whenever the user asks what new/recent WeChat messages say. incomingOnly true skips messages you sent yourself.",
+    { mode: { type: "string", enum: ["new", "recent"] }, limit: { type: "integer" }, conversation: { type: "string" }, incomingOnly: { type: "boolean" } }, []),
+];
+
 // activate_app moves the user's focus, so it exists only once the user asked for the front in
 // words: given the tool, small models also activate apps they could operate in the background.
 const FRONT = /前台|切到|切换到|切回|调出|置顶|\b(front|foreground|switch to|bring up|activate|focus)\b/i;
@@ -43,16 +58,22 @@ export const wantsDraw = (messages) => messages.some((m) => m.role === "user" &&
 // open_settings brings a window up, so like activate_app it exists once the user named settings.
 const SETTINGS = /设置|設定|偏好|配置|\b(settings?|preferences|prefs|config(uration)?)\b/i;
 export const wantsSettings = (messages) => messages.some((m) => m.role === "user" && typeof m.content === "string" && SETTINGS.test(m.content));
-export function toolsFor(messages, { canDraw = false, drawing = false } = {}) {
+export function toolsFor(messages, { canDraw = false, drawing = false, install = false } = {}) {
   const hide = new Set([...(wantsFront(messages) ? [] : ["activate_app"]), ...(canDraw && (drawing || wantsDraw(messages)) ? [] : ["draw"]),
     ...(wantsSettings(messages) ? [] : ["open_settings"])]);
-  return AGENT_TOOLS.filter((t) => !hide.has(t.function.name));
+  const list = AGENT_TOOLS.slice();
+  if (platform.name === "win32") {
+    list.push(WINGET_TOOLS[0]);
+    list.push(WECHAT_TOOLS[0]);
+    if (install) list.push(WINGET_TOOLS[1]);
+  }
+  return list.filter((t) => !hide.has(t.function.name));
 }
 
 // Added to the system prompt when the user asks for a picture.
 export function drawNote(canDraw) {
   return canDraw
-    ? `\n\nThe user asked for a picture. Open a canvas first (in Notes: a new note, then the drawing or Markup button, then the pen; on Windows: Paint with the brush tool selected). Observe with screenshot to see the empty canvas, then design the whole figure as polylines in that screenshot's pixels, inside the canvas, and draw it with one draw call. Curves need many points. Check the result on the screenshot the draw call returns.`
+    ? `\n\nThe user asked for a picture. Open a canvas first (in Notes: a new note, then the drawing or Markup button, then the pen; on Windows: Paint with the brush tool selected). Observe with screenshot to see the empty canvas, then design the whole figure as polylines in that screenshot's pixels, inside the canvas, and draw it with one draw call. Draw only what the user asked for: no extra scenery, decorations, labels or text unless requested. Curves need many points. Keep your internal thinking brief: decide the overall shapes in a few sentences, do not enumerate or calculate coordinates in your reasoning, and write the complete coordinates directly in the draw call.${platform.name === "win32" ? "" : " Check the result on the screenshot the draw call returns."}`
     : `\n\nThe user asked for a picture, but this planner runs on a small local model that cannot design one. Do not try to draw with clicks or drags. Answer in one sentence, in the user's language, that drawing needs a stronger model deciding the command bar: run \`openskydive claude\` (Claude Code), or choose a hosted model in Settings.`;
 }
 
@@ -62,6 +83,14 @@ const num = (v) => typeof v === "number" && Number.isFinite(v);
 // Tool call -> { plan } for the Engine, { observe }, { open }, { settings }, or { error } for the model.
 export function toPlan(name, a = {}) {
   if (name === "open_settings") return { settings: true };
+  if (name === "search_apps") return str(a.query) ? { searchApps: a.query } : { error: "query is required" };
+  if (name === "install_app") return str(a.package) ? { installApp: a.package } : { error: "package is required" };
+  if (name === "read_wechat") return { readWechat: {
+    mode: a.mode === "recent" ? "recent" : "new",
+    limit: num(a.limit) ? Math.max(1, Math.min(200, Math.floor(a.limit))) : 30,
+    conversation: str(a.conversation) ? a.conversation : null,
+    incomingOnly: a.incomingOnly === true,
+  } };
   if (!str(a.app)) return { error: "app is required" };
   const app = a.app;
   switch (name) {
@@ -97,7 +126,7 @@ export function toPlan(name, a = {}) {
 export function openApp(app, { front = false } = {}) { return platform.openApp(app, { front }); }
 export function openSettings() { return platform.openSettings(); }
 
-export const SYSTEM_PROMPT = `You operate macOS apps for the user, in the background, through tools.
+const MACOS_SYSTEM_PROMPT = `You operate macOS apps for the user, in the background, through tools.
 Every action runs without moving the user's pointer or changing the front app, except activate_app,
 which brings an app to the front, draw, which draws with the real mouse, and open_settings, which shows OpenSkydive's own Settings window. Call activate_app only when the user asks to switch to, show or bring up an app;
 the other tools work on background apps, so never activate an app just to operate it.
@@ -112,3 +141,29 @@ How to work:
 6. Text you write is not an action. Never say you did something unless a tool result shows it.
 7. When the task is done, or cannot be done, answer in one or two short sentences with no tool call. Report values you read (for example a calculator result) exactly as the app shows them.
 8. If the user sends a new message while you work, it replaces or corrects the task: follow the newest message.`;
+
+const WINDOWS_SYSTEM_PROMPT = `You operate Windows apps for the user, in the background, through tools.
+Every action runs without moving the user's pointer or changing the front app, except activate_app (when offered),
+which brings an app to the front, draw, which draws with the real mouse, and open_settings, which shows OpenSkydive's own Settings window. Call activate_app only when the user asks to switch to, show or bring up an app;
+the other tools work on background apps, so never activate an app just to operate it.
+
+Windows names and shortcuts:
+- Use Windows app names: "mspaint" or "Paint" for Paint, "notepad" for Notepad, "explorer" for File Explorer, "msedge" for Microsoft Edge. Never open or name macOS-only apps such as TextEdit or Notes.
+- Use Windows shortcuts: Ctrl+C, Ctrl+V, Ctrl+A, Ctrl+Z, Alt+Tab; write them in lowercase like "ctrl+a". Never use cmd+a or other macOS shortcuts.
+- Many Windows apps (Paint, Calculator, Settings, Store apps: XAML windows) ignore background key presses and some background clicks. A result starting "failed:" with "needs-focus" means the action was not delivered: do not repeat the same key press or try another app name. Use a tool that handles the foreground (for drawing, draw), or stop and tell the user the window needs to be in front.
+- In the background, open_app only records the intent; the app really launches on the next observe or act that names it. If observe returns "no running app or program named ...", the app is not installed or is registered under another name. Do not repeat the same name: try an installed equivalent first (Excel → WPS表格 or LibreOffice Calc; Word → WPS文字 or LibreOffice Writer), or call search_apps and ask the user whether to install a suitable package. Only call install_app after the user confirms; after installing, continue the user's task.
+- If a tool fails, read the error and change your approach: never repeat the same call or the same tool on the same app. If observe or wait_for reports "started but showed no window", another call would only start another copy of the app — stop and tell the user that no window appeared.
+- Drawing in Paint: observe it with screenshot true, then call draw with the whole picture as polylines in that screenshot's pixels. draw briefly brings Paint to the front itself and restores the previous app; do not click or press keys inside Paint to pick a tool.
+- For WeChat messages, call read_wechat instead of taking screenshots or clicking the WeChat window. It reads the local chat database read-only: mode "new" returns messages that arrived since the last read, mode "recent" shows the latest messages; pass incomingOnly true to skip your own sent messages. Quote the returned message text faithfully and never send or reply to anything.
+
+How to work:
+1. Start with observe on the app unless you already know its elements. Use the exact app name you will pass to the other tools (for example mspaint or Paint, not TextEdit).
+2. Prefer type_text for numbers, words and whole expressions. Typing adds to what is already there, so clear first when you enter a new value: Ctrl+A in a text field to select all before replacing it.
+3. To click, use the element index exactly as observe printed it, after checking its label; use description only when the tree has no suitable element.
+4. Call every tool you already know you need in the same turn; they run in order, each as soon as you finish writing it.
+5. A tool result that starts with "ok" means the action happened exactly once, completely (every typed character and key was delivered). Never repeat it to make sure: repeating keys such as Enter changes the result. Read the outcome from the "Changed on screen" lines and the app state in the last result of each turn; a result field showing a value is the answer, even when it shows no "=" sign.
+6. Text you write is not an action. Never say you did something unless a tool result shows it.
+7. When the task is done, or cannot be done, answer in one or two short sentences with no tool call. Report values you read exactly as the app shows them. If a tool failed more than once, stop retrying and report what failed.
+8. If the user sends a new message while you work, it replaces or corrects the task: follow the newest message.`;
+
+export const SYSTEM_PROMPT = platform.name === "win32" ? WINDOWS_SYSTEM_PROMPT : MACOS_SYSTEM_PROMPT;

@@ -23,15 +23,20 @@ export function foregroundPath(findOut, infos) {
 const run = (args) => new Promise((ok) => execFile("/usr/bin/lsappinfo", args, { timeout: 3000 }, (e, out) => ok(e ? "" : String(out))));
 
 export class AppNames {
-  constructor({ exec = run, now = Date.now } = {}) {
+  constructor({ exec = run, now = Date.now, winPaths } = {}) {
     this.exec = exec;
     this.now = now;
+    this.winPaths = winPaths; // Windows: friendly name -> App Paths executable (optional)
     this.cache = new Map(); // bundle id -> {path|null, at}
   }
 
   // The name to send the helper for `app`: a shared bundle id becomes its Foreground app's path.
   async resolve(app) {
-    if (typeof app !== "string" || !BUNDLE_ID.test(app)) return app;
+    if (typeof app !== "string") return app;
+    if (!BUNDLE_ID.test(app)) {
+      if (!this.winPaths) return app;
+      try { const mapped = await this.winPaths(app); return mapped || app; } catch { return app; }
+    }
     const hit = this.cache.get(app);
     if (hit && this.now() - hit.at < TTL_MS) return hit.path ?? app;
     const found = await this.exec(["find", `bundleid=${app}`]);

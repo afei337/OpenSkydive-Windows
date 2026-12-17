@@ -3,6 +3,7 @@
 // \\.\pipe\openskydive-native-<user name>. Built on path.win32 with its host calls injectable, so
 // the unit tests on a Mac exercise the same logic as a Windows run.
 import { execFile, execFileSync, spawn as nodeSpawn } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { win32 as path } from "node:path";
 
@@ -84,6 +85,7 @@ export function win32Platform({ env = process.env, home = homedir(), user = safe
 
     appId: windowsAppId,
     appIdUsage: "<image name | path\\to\\app.exe | AUMID>",
+    appPath: (name) => resolveWindowsAppPath(name, { runSync }),
     // Windows has no accessibility grant; whether the helper reaches the desktop is its health reply.
     axTrusted: async () => null,
     chatgpt: false,
@@ -116,6 +118,39 @@ export function windowsAppId(arg) {
   if (!/^[\w .()-]+$/.test(base)) throw new Error(`"${arg}" is neither an image name, an .exe path nor an AppUserModelID`);
   const lower = base.toLowerCase();
   return lower.endsWith(".exe") ? lower : `${lower}.exe`;
+}
+
+// Friendly Windows names (Excel, Word, ...) use the App Paths registry keys that ShellExecute also
+// consults. On a PC where "Excel" is registered to WPS et.exe, resolving to the real executable
+// lets the native helper find the window it launched (the image/title no longer says Excel).
+const appPathCache = new Map();
+export function resolveWindowsAppPath(name, { runSync = execFileSync } = {}) {
+  const raw = String(name ?? "").trim();
+  if (!raw || /[\\/]/.test(raw) || raw.includes("!")) return raw;
+  const base = raw.replace(/\.exe$/i, "");
+  if (!/^[\w .()-]+$/.test(base)) return raw;
+  const key = base.toLowerCase();
+  if (appPathCache.has(key)) return appPathCache.get(key);
+  const roots = [
+    `HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${base}.exe`,
+    `HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${base}.exe`,
+    `HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${base}.exe`,
+  ];
+  let found = raw;
+  for (const keyPath of roots) {
+    try {
+      const out = String(runSync("reg.exe", ["query", keyPath, "/ve"], { encoding: "utf8", timeout: 2000, windowsHide: true }) ?? "");
+      const m = /REG_(?:EXPAND_)?SZ\s+(.+)/.exec(out);
+      if (m && m[1].trim()) {
+        let p = m[1].trim().replace(/^"|"$/g, "");
+        try { p = (realpathSync.native ? realpathSync.native(p) : realpathSync(p)); } catch { /* keep the registry path */ }
+        found = p;
+        break;
+      }
+    } catch { /* not registered in this hive */ }
+  }
+  appPathCache.set(key, found);
+  return found;
 }
 
 export const win32 = win32Platform();

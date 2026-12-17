@@ -17,14 +17,20 @@ import { record } from "./record.js";
 import { Budget, wrapUp } from "./budget.js";
 import { observeApp } from "../screentext.js";
 import { laneOf } from "../tools.js";
+import { platform } from "../platform/index.js";
+import { searchWinget, installWinget } from "./winget.js";
 
 const KEEP = { reset: false };
 const STOPPED = "(Stopped by the user before finishing.)";
 
 export class AgentRun {
   // canDraw: the planner may get the draw tool; drawing: the thread was already about a picture.
-  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive" }) {
+  constructor({ id, instruction, brain, rt, emit, maxTurns = 12, system = SYSTEM_PROMPT, thread, limits, context, canDraw = false, drawing = false, agent = "OpenSkydive", effort, failLimit = 0 }) {
     Object.assign(this, { id, instruction, brain, rt, maxTurns, system, context, canDraw, drawing, agent });
+    this.effort = effort;
+    this.failLimit = Number.isFinite(failLimit) && failLimit > 0 ? failLimit : 0;
+    this.failures = 0;
+    this.failedCalls = new Set();
     this.thread = thread ?? new Thread();
     this.threadId = this.thread.id;
     this.limits = limits ?? limitsFor(DEFAULT_CONTEXT_TOKENS);
@@ -124,7 +130,9 @@ export class AgentRun {
       try {
         r = await this.brain.turn({
           messages: this.view(), tools: this.tools(), signal,
+          reasoningEffort: this.effort,
           onText: (delta) => this.emit({ type: "text", delta }),
+          onThought: (delta) => this.emit({ type: "thought", delta }),
           onRetry: (r) => this.status("planning", `model busy (HTTP ${r.status}), retrying in ${Math.round(r.wait_ms / 1000)} s`),
           onToolCall: (call) => {
             const app = laneApp(call)?.toLowerCase();
@@ -144,16 +152,37 @@ export class AgentRun {
       if (r) this.stats.model_ms += r.ms;
       this.emit({ type: "turn", n: turn, ms: r?.ms ?? null, first_token_ms: r?.firstTokenMs ?? null, tool_calls: results.map((x) => x.call.function.name), interrupted: signal.aborted });
       if (results.length) record(t, r?.text ?? "", results, this.seen, this.id);
+      for (const x of results) this.failures = /^(error|failed|cancelled)/.test(x.text) ? this.failures + 1 : 0;
+      if (this.failLimit > 0 && results.length && this.failures >= this.failLimit) {
+        return this.finish(false, `Stopped: ${this.failures} tool failures in a row (limit ${this.failLimit}).`, "error", `fail-limit ${this.failLimit}`);
+      }
+      const drawn = results.find((x) => x.call.function.name === "draw" && !/^(error|failed|cancelled)/.test(x.text));
+      if (drawn && platform.name === "win32") {
+        // Paint's XAML window drops background keys and clicks, so another turn can only fail
+        // or redraw over the picture. A completed draw ends the task right here.
+        const done = /[\u4e00-\u9fff]/.test(this.instruction) ? "已经在画图里画好了。" : "The drawing is finished.";
+        return this.finish(true, done);
+      }
       if (err && !signal.aborted) throw err;
       if (signal.aborted) continue;
       budget.settle(results);
+      const failedResults = results.filter((x) => /^(error|failed|cancelled)/.test(x.text));
+      if (failedResults.length && (this.failLimit <= 0 || this.failures < this.failLimit)) {
+        const why = String(failedResults[failedResults.length - 1].text || "").slice(0, 300);
+        t.push({ role: "user", content: `The last tool call failed: ${why}. Do not repeat the same call or the same tool on the same app. Think of alternatives: if an app is missing, try an installed equivalent (Excel → WPS表格 or LibreOffice Calc; Word → WPS文字 or LibreOffice Writer); if there is no equivalent, call search_apps and ask the user whether to install a suitable package — only call install_app after the user confirms, then continue the task; otherwise pick a different tool or explain the failure in plain language and propose options.` }, { kind: "nudge", run: this.id });
+      }
       if (!results.length && !r.text && !this.nudged) {
         // An empty reply is neither an action nor an answer: ask once more.
         this.nudged = true;
         t.push({ role: "user", content: "You replied with nothing. Call the next tool, or answer if the task is done." }, { kind: "nudge", run: this.id });
         continue;
       }
-      if (!results.length) return this.finish(!!r.text, r.text || "The model gave no answer.");
+      if (!results.length) {
+        const empty = r.finishReason === "length"
+          ? "The model hit its output limit before it could answer (raise the provider's agentMaxTokens)."
+          : "The model gave no answer.";
+        return this.finish(!!r.text, r.text || empty);
+      }
     }
   }
 
@@ -168,6 +197,7 @@ export class AgentRun {
     try {
       const r = await this.brain.turn({
         messages: [...this.view(), wrapUp(why)], tools: this.tools(), signal,
+        reasoningEffort: this.effort,
         onText: (delta) => this.emit({ type: "text", delta }), onToolCall: () => {},
       });
       this.stats.turns++;
@@ -183,7 +213,23 @@ export class AgentRun {
 
   saidMessages() { return this.said.map((content) => ({ role: "user", content })); }
 
-  tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing }); }
+  tools() { return toolsFor(this.saidMessages(), { canDraw: this.canDraw, drawing: this.drawing, install: this.installConfirmed() }); }
+
+  // install_app is offered only when the user asked to install (or agreed to our install question).
+  installConfirmed() {
+    if (platform.name !== "win32") return false;
+    const latest = String(this.said[this.said.length - 1] ?? "").trim();
+    if (/安装|装一下|装吧|装上|下载|install/i.test(latest)) return true;
+    const log = this.thread?.log ?? [];
+    for (let i = log.length - 1; i >= 0; i--) {
+      const m = log[i];
+      if (m.role === "assistant" && typeof m.content === "string" && m.content.trim()) {
+        const asked = /安装|install/i.test(m.content);
+        return asked && /^(好|好的|可以|行|嗯|是的|对|确认|同意|没问题|ok|yes|sure)/i.test(latest);
+      }
+    }
+    return false;
+  }
 
   // Run one tool call; never throws (errors go back to the model as the tool result).
   async exec(call, signal) {
@@ -191,8 +237,17 @@ export class AgentRun {
     if (signal.aborted) return { call, text: "cancelled: the user interrupted before this ran" };
     let args;
     try { args = JSON.parse(call.function.arguments || "{}"); } catch { return { call, text: "error: arguments are not valid JSON" }; }
+    const callSig = name + "|" + String(call.function.arguments || "").replace(/\s+/g, " ").trim();
+    if (this.failedCalls.has(callSig)) {
+      const msg = "error: this exact call already failed earlier and was blocked instead of running again; do not repeat it — choose a different approach or tell the user what failed";
+      this.emit({ type: "tool", name, args, state: "started" });
+      this.emit({ type: "tool", name, state: "failed", ms: 0, note: msg });
+      return { call, text: msg };
+    }
     const p = name === "activate_app" && !wantsFront(this.saidMessages())
       ? { error: "the user did not ask to bring an app to the front; operate it in the background" }
+      : platform.name === "win32" && ["press_key", "type_text", "click", "scroll", "wait_for"].includes(name) && /^(mspaint|paint)(\.exe)?$|画图/i.test(String(args.app ?? "").trim())
+        ? { error: "Paint on Windows is a XAML window and ignores background keys and clicks. Do not clear the canvas or select a tool with press_key/click; use observe with screenshot and draw (draw brings Paint to the front itself)" }
       : name === "open_settings" && !wantsSettings(this.saidMessages())
         ? { error: "the user did not ask for settings" }
         : toPlan(name, args);
@@ -202,6 +257,17 @@ export class AgentRun {
     let out;
     try {
       if (p.error) out = { text: `error: ${p.error}` };
+      else if (p.searchApps) {
+        const res = await searchWinget(p.searchApps);
+        out = { text: `ok: winget search results for "${p.searchApps}" follow\n${res}` };
+      }
+      else if (p.installApp) {
+        if (!this.installConfirmed()) out = { text: "error: the user has not confirmed installing software yet; ask the user first and wait for their confirmation" };
+        else {
+          const res = await installWinget(p.installApp);
+          out = { text: res.ok ? `ok: installed ${p.installApp} with winget. ${res.detail}` : `failed: winget install ${p.installApp}: ${res.detail}` };
+        }
+      }
       else if (p.open) {
         await openApp(p.open, { front: p.front });
         out = { text: p.front ? `ok: ${p.open} is now the front app` : `ok: ${p.open} is running in the background` };
@@ -210,6 +276,23 @@ export class AgentRun {
         await openSettings();
         out = { text: "ok: OpenSkydive Settings is open in front of the user" };
       }
+      else if (p.readWechat) {
+        const w = this.rt.wechat;
+        if (!w) out = { text: "error: WeChat local reader is not available in this service" };
+        else if (!w.enabled) out = { text: "error: WeChat local reader is disabled" };
+        else {
+          const poll = await w.poll();
+          if (!poll.ok) out = { text: `error: WeChat local reader failed: ${poll.error}` };
+          else {
+            const res = p.readWechat.mode === "recent"
+              ? w.reader.readRecent(p.readWechat)
+              : w.reader.drainNew(p.readWechat);
+            const head = `ok: ${res.messages.length} WeChat message(s)${res.note ? ` (${res.note})` : ""}${res.remaining ? `, ${res.remaining} more pending` : ""} follow`;
+            const lines = res.messages.map(formatWechatMessage);
+            out = { text: lines.length ? `${head}\n${lines.join("\n")}` : `${head}\n(no messages)` };
+          }
+        }
+      }
       else if (p.observe) out = await this.rt.run(() => this.observe(p.observe), { ...KEEP, app: p.observe.app });
       else out = await this.rt.run(() => this.plan(p.plan, signal), { ...KEEP, ...laneOf("act", p.plan) });
     } catch (e) {
@@ -217,6 +300,7 @@ export class AgentRun {
     }
     if (out.state) this.latest.set(out.app, out.state);
     const ok = !out.text.startsWith("error") && !out.text.startsWith("failed");
+    if (!ok) this.failedCalls.add(callSig);
     this.emit({ type: "tool", name, state: ok ? "done" : "failed", ms: Date.now() - t0, note: out.text.slice(0, 300) });
     return { call, ...out };
   }
@@ -238,6 +322,12 @@ export class AgentRun {
     const ev = await resolveStep(this.rt.engine.x, this.latest.get(step.app), step);
     this.emit({ ...ev, agent: this.agent, agent_id: `planner:${this.agent}` });
   }
+}
+
+function formatWechatMessage(m) {
+  const who = m.conversationType === "group" ? `${m.conversation} / ${m.author}` : m.author;
+  const quote = m.quote ? ` (引用 ${m.quotedAuthor || ""}: ${String(m.quote).replace(/\s+/g, " ").slice(0, 200)})` : "";
+  return `[${m.date}] ${who}: ${String(m.text).replace(/\s+/g, " ").slice(0, 1000)}${quote}`;
 }
 
 // The app whose lane a tool call runs in (observe and plan tools), or null (open_app, bad arguments).
