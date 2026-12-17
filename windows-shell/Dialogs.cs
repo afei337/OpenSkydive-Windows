@@ -316,6 +316,9 @@ namespace OpenSkydiveHud
 
     public class FeedbackForm : Form
     {
+        // After deploying feedback-worker, put its URL here (or leave empty and let the user fill the
+        // "反馈服务地址" field once; the value is saved in shell.json FeedbackWebhook).
+        private const string DefaultFeedbackApi = "";
         private readonly MainForm owner;
         private readonly ComboBox typeBox = new ComboBox();
         private readonly TextBox bodyBox = new TextBox();
@@ -343,12 +346,13 @@ namespace OpenSkydiveHud
             attachLog.Text = "附带最近一次运行日志（自动隐藏密钥）"; attachLog.AutoSize = true; attachLog.Checked = true; attachLog.Location = new Point(22, 244); Controls.Add(attachLog);
 
             Label note = new Label();
-            note.Text = "默认打开已预填内容的 GitHub Issue。若填写了 Webhook 地址（如飞书/企微机器人），点“提交”会直接发送到该地址。";
+            note.Text = "填写反馈服务地址（Cloudflare Worker 中转）后，点“提交”会直接在 GitHub 创建 Issue；留空时打开预填好的 GitHub Issue 页面。";
             note.Location = new Point(22, 272); note.Size = new Size(576, 36); note.ForeColor = Color.FromArgb(107, 114, 128); Controls.Add(note);
 
-            Label lw = new Label(); lw.Text = "Webhook（可选）"; lw.AutoSize = true; lw.Location = new Point(22, 320); Controls.Add(lw);
+            Label lw = new Label(); lw.Text = "反馈服务地址（可选）"; lw.AutoSize = true; lw.Location = new Point(22, 320); Controls.Add(lw);
             webhookBox.Location = new Point(160, 316); webhookBox.Size = new Size(438, 28);
             webhookBox.Text = owner.GetShellConfig().FeedbackWebhook ?? "";
+            if (webhookBox.Text.Length == 0 && DefaultFeedbackApi.Length > 0) webhookBox.Text = DefaultFeedbackApi;
             Controls.Add(webhookBox);
 
             status.Location = new Point(22, 356); status.Size = new Size(576, 40); status.ForeColor = Color.FromArgb(37, 99, 235); Controls.Add(status);
@@ -408,7 +412,7 @@ namespace OpenSkydiveHud
             string webhook = sc.FeedbackWebhook;
             if (webhook.Length > 0)
             {
-                status.Text = "正在发送到 Webhook…";
+                status.Text = "正在提交反馈…";
                 string type = typeBox.SelectedItem.ToString();
                 ThreadPool.QueueUserWorkItem(delegate
                 {
@@ -422,9 +426,25 @@ namespace OpenSkydiveHud
                         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(webhook);
                         req.Method = "POST"; req.ContentType = "application/json; charset=utf-8"; req.Proxy = null; req.Timeout = 10000; req.ReadWriteTimeout = 10000;
                         using (Stream s = req.GetRequestStream()) s.Write(data, 0, data.Length);
-                        using (WebResponse resp = req.GetResponse()) msg = "已发送到 Webhook（HTTP " + (int)((HttpWebResponse)resp).StatusCode + "）。谢谢反馈！";
+                        using (WebResponse resp = req.GetResponse())
+                        using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                        {
+                            string reply = sr.ReadToEnd();
+                            string issueUrl = "", number = "";
+                            try
+                            {
+                                Dictionary<string, object> res = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(reply);
+                                if (res != null)
+                                {
+                                    if (res.ContainsKey("issue_url") && res["issue_url"] != null) issueUrl = res["issue_url"].ToString();
+                                    if (res.ContainsKey("number") && res["number"] != null) number = res["number"].ToString();
+                                }
+                            }
+                            catch { }
+                            msg = issueUrl.Length > 0 ? "已提交到 GitHub Issues" + (number.Length > 0 ? "（#" + number + "）" : "") + "。谢谢反馈！" : "已提交反馈（HTTP " + (int)((HttpWebResponse)resp).StatusCode + "）。谢谢反馈！";
+                        }
                     }
-                    catch (Exception ex) { msg = "Webhook 发送失败：" + ex.Message + "（可改用 GitHub Issue）"; }
+                    catch (Exception ex) { msg = "提交失败：" + ex.Message + "（可留空地址改用 GitHub 页面提交）"; }
                     if (!IsDisposed) BeginInvoke(new Action(delegate { status.Text = msg; }));
                 });
                 return;

@@ -19,7 +19,7 @@ foreach ($f in $files) {
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stageFull $f) -Force }
 }
 
-foreach ($dir in @('bin','src','test','scripts','docs')) {
+foreach ($dir in @('bin','src','test','scripts','docs','feedback-worker')) {
     $src = Join-Path $root $dir
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $stageFull $dir) -Recurse -Force }
 }
