@@ -1,0 +1,4 @@
+/* Info.plist values shown by macOS (permission prompts, About panel). */
+"NSMicrophoneUsageDescription" = "OpenSkydive 只在你说出任务时聆听。";
+"NSSpeechRecognitionUsageDescription" = "OpenSkydive 把你说出的任务转成文字，macOS 支持时在这台 Mac 上完成。";
+"NSHumanReadableCopyright" = "MIT 许可证。与 OpenAI 无关联。";

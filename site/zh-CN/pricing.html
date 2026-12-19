@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>价格 · OpenSkydive</title>
+  <meta name="description" content="OpenSkydive 免费开源。套餐提供托管模型，不需要 API key，还包括给客服上传日志和跨 Mac 的长期记忆。每月 ¥12.9 起。">
+  <link rel="canonical" href="https://openskydive.bot/zh-CN/pricing.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/pricing.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/pricing.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/pricing.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/pricing.html">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <link rel="icon" type="image/png" href="/assets/favicon-64.png">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/nav.css">
+  <link rel="stylesheet" href="/pricing.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="/zh-CN/"><img src="/assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="/zh-CN/#how">工作原理</a>
+        <a href="/zh-CN/#start">快速开始</a>
+        <a href="/zh-CN/wiki.html">功能 Wiki</a>
+        <a href="/zh-CN/benchmarks.html">基准测试</a>
+        <a href="/zh-CN/context-hub.html">上下文中枢</a>
+        <a href="/zh-CN/pricing.html" aria-current="page">价格</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="语言：简体中文" title="语言：简体中文"><span class="lang-code">简</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/pricing.html" hreflang="en" lang="en">English</a></li>
+            <li><a href="/zh-CN/pricing.html" hreflang="zh-CN" lang="zh-CN" aria-current="true">简体中文</a></li>
+            <li><a href="/zh-TW/pricing.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">控制台</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap price-hero">
+      <p class="eyebrow">价格</p>
+      <h1>免费使用。<span class="accent">只为托管模型付费。</span></h1>
+      <p class="lede">OpenSkydive 是基础设施，基础设施永久免费：用你自己的 agent 通过 MCP 调用，或配合本地模型、你自己的 API key 使用，不用账户，也不限次数。付费套餐加上我们的托管模型和云端服务。所有套餐功能完全一致，区别只在用量：每月积分额度和云端存储空间。</p>
+      <div class="currency" role="group" aria-label="货币">
+        <button type="button" data-currency="usd">US$ 美元</button>
+        <button type="button" data-currency="cny">¥ 人民币</button>
+      </div>
+    </section>
+
+    <section class="wrap plans-section" aria-label="套餐">
+      <div class="plan-tabs" role="tablist" aria-label="选择套餐">
+        <span class="ind" aria-hidden="true"></span>
+        <button type="button" role="tab" data-plan="free">Free</button>
+        <button type="button" role="tab" data-plan="starter">Starter</button>
+        <button type="button" role="tab" data-plan="pro">Pro</button>
+        <button type="button" role="tab" data-plan="max">Max</button>
+      </div>
+      <div class="plans" id="plans">
+        <article class="plan" data-plan="free" aria-label="Free">
+          <p class="plan-name">Free</p>
+          <h3>自带 agent 和模型</h3>
+          <p class="who">开源基础设施，永久免费。用 Claude Code、Codex 或任意 MCP agent 调用它。</p>
+          <p class="price"><span class="amount" data-usd="0" data-cny="0">¥0</span><span class="per">/ 永久</span></p>
+          <a class="btn btn-ghost buy" href="./#start">开始使用</a>
+          <ul class="caps">
+            <li data-i="credits">不用积分：用你自己的模型或 API key</li>
+            <li data-i="storage">数据只留在你的 Mac 上</li>
+            <li data-i="mcp">通过 MCP 接入任意 agent，免费</li>
+            <li data-i="apps">所有应用、所有操作，不用注册账户</li>
+            <li data-i="open">开源，MIT 许可证</li>
+          </ul>
+        </article>
+        <article class="plan" data-plan="starter" aria-label="Starter">
+          <p class="plan-name">Starter</p>
+          <h3>先试试托管模型</h3>
+          <p class="who">每月一小份托管模型额度，够轻量的日常任务用，不用配置 API key。</p>
+          <p class="price"><span class="amount" data-usd="1.9" data-cny="12.9">¥12.9</span><span class="per">/ 月</span></p>
+          <a class="btn buy" href="#">选择 Starter</a>
+          <ul class="caps">
+            <li data-i="credits"><span>每月赠送 <b data-credits="starter">190</b> 积分</span></li>
+            <li data-i="storage"><span><b data-storage="starter">1 GB</b> 云端存储</span></li>
+            <li data-i="model">托管模型，不需要 API key</li>
+            <li data-i="memory">跨 Mac 的长期记忆</li>
+            <li data-i="skills">技能同步到每台 Mac</li>
+            <li data-i="logs">日志上传和客服支持</li>
+          </ul>
+        </article>
+        <article class="plan" data-plan="pro" aria-label="Pro">
+          <p class="plan-name">Pro</p>
+          <h3>每天在各种应用里用</h3>
+          <p class="who">托管模型用量足够每天把真实工作交给 OpenSkydive，在你的各个应用里完成。</p>
+          <p class="price"><span class="amount" data-usd="26.9" data-cny="179">¥179</span><span class="per">/ 月</span></p>
+          <a class="btn buy" href="#">选择 Pro</a>
+          <ul class="caps">
+            <li data-i="credits"><span>每月赠送 <b data-credits="pro">2,690</b> 积分</span></li>
+            <li data-i="storage"><span><b data-storage="pro">20 GB</b> 云端存储</span></li>
+            <li data-i="model">托管模型，不需要 API key</li>
+            <li data-i="memory">跨 Mac 的长期记忆</li>
+            <li data-i="skills">技能同步到每台 Mac</li>
+            <li data-i="logs">日志上传和客服支持</li>
+          </ul>
+        </article>
+        <article class="plan" data-plan="max" aria-label="Max">
+          <p class="plan-name">Max</p>
+          <h3>全天候的自动化</h3>
+          <p class="who">最多的用量和存储空间，适合整天在你的应用里干活的 agent。</p>
+          <p class="price"><span class="amount" data-usd="100" data-cny="669">¥669</span><span class="per">/ 月</span></p>
+          <a class="btn buy" href="#">选择 Max</a>
+          <ul class="caps">
+            <li data-i="credits"><span>每月赠送 <b data-credits="max">10,000</b> 积分</span></li>
+            <li data-i="storage"><span><b data-storage="max">100 GB</b> 云端存储</span></li>
+            <li data-i="model">托管模型，不需要 API key</li>
+            <li data-i="memory">跨 Mac 的长期记忆</li>
+            <li data-i="skills">技能同步到每台 Mac</li>
+            <li data-i="logs">日志上传和客服支持</li>
+          </ul>
+        </article>
+      </div>
+      <p class="note">所有付费套餐功能完全一致，只需按你使用托管模型的频率，选择合适的积分额度和存储空间。Free 永不过期，也不用登录。可以用银行卡付款，用人民币付款时也可以用支付宝。随时可以取消。</p>
+    </section>
+
+    <section class="wrap compare-section" aria-labelledby="compare-title">
+      <p class="eyebrow">套餐对比</p>
+      <h2 id="compare-title">功能完全一样，只有用量不同。</h2>
+      <p class="lede">OpenSkydive 在每个套餐里都一样好用。套餐只决定两件事：每月有多少托管模型积分，以及你的账户能在云端保存多少数据。用 agent 接入在所有套餐里都免费。</p>
+      <div class="cmp">
+        <div class="cmp-head">
+          <span class="cmp-spacer"></span>
+          <span>Free<small><span class="amount" data-usd="0" data-cny="0">¥0</span> / 永久</small></span>
+          <span>Starter<small><span class="amount" data-plan="starter" data-usd="1.9" data-cny="12.9">¥12.9</span> / 月</small></span>
+          <span>Pro<small><span class="amount" data-plan="pro" data-usd="26.9" data-cny="179">¥179</span> / 月</small></span>
+          <span>Max<small><span class="amount" data-plan="max" data-usd="100" data-cny="669">¥669</span> / 月</small></span>
+        </div>
+        <h3 class="cmp-group">使用额度</h3>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="credits">每月赠送积分</p><p class="cmp-note">每个套餐每月赠送一批积分，用来调用托管模型。用你自己的 agent 通过 MCP 接入是免费的，不消耗积分。网页控制台按天、按模型、按 key 显示你的用量。</p></div>
+          <span class="soft">自带模型</span><span data-credits="starter">190</span><span data-credits="pro">2,690</span><span data-credits="max">10,000</span></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="storage">云端存储</p><p class="cmp-note">账户里用来保存长期记忆、同步的技能和你发给客服的日志的空间。积分每月消耗，存储是账户能保留多少数据。</p></div>
+          <span class="soft">存在本机</span><span data-storage="starter">1 GB</span><span data-storage="pro">20 GB</span><span data-storage="max">100 GB</span></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="carry">未用完的积分</p><p class="cmp-note">套餐有效期 30 天。再次购买会延长有效期，并把没用完的积分转入新的周期。</p></div>
+          <span class="n" role="img" aria-label="不包含">—</span><span class="soft">自动结转</span><span class="soft">自动结转</span><span class="soft">自动结转</span></div>
+        <h3 class="cmp-group">开源基础设施</h3>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="mcp">通过 MCP 接入任意 agent</p><p class="cmp-note">所有套餐都免费，不消耗积分。Claude Code、Codex、Antigravity、OpenCode 等都能把它当作工具调用。</p></div>
+          <span class="soft">免费</span><span class="soft">免费</span><span class="soft">免费</span><span class="soft">免费</span></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="key">本地模型或你自己的 API key</p><p class="cmp-note">内置 agent 可以跑在任何兼容 OpenAI 接口的模型上，我们不设限制。</p></div>
+          <span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="apps">所有应用、所有操作</p><p class="cmp-note">每个套餐用的是同一个内核，速度也一样。</p></div>
+          <span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
+        <h3 class="cmp-group">托管云服务</h3>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="model">托管模型</p><p class="cmp-note">默认 Mars-1.8 Ember，另有 Mars-2.0 Flare 和 Mars-2.0 Blaze。不需要 API key，也不用安装本地模型。</p></div>
+          <span class="n" role="img" aria-label="不包含">—</span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="memory">长期记忆</p><p class="cmp-note">你的要求和 agent 完成的任务，会跟着你到每一台登录的 Mac。默认关闭，打开后才生效。</p></div>
+          <span class="n" role="img" aria-label="不包含">—</span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="skills">技能同步</p><p class="cmp-note">在网页控制台里写技能，每台登录的 Mac 都会自动获取。</p></div>
+          <span class="n" role="img" aria-label="不包含">—</span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="logs">日志上传和客服支持</p><p class="cmp-note">在设置里把日志发给客服，发送前会列出每一个文件。从不发送截图。</p></div>
+          <span class="n" role="img" aria-label="不包含">—</span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
+        <div class="cmp-row"><div><p class="cmp-label" data-i="console">网页控制台</p><p class="cmp-note">在网页上查看按天、按模型的用量，管理 API key 和技能。</p></div>
+          <span class="n" role="img" aria-label="不包含">—</span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span><span class="y" role="img" aria-label="包含"></span></div>
+      </div>
+    </section>
+
+    <section class="wrap faq">
+      <p class="eyebrow">常见问题</p>
+      <h2>套餐怎么用</h2>
+      <details><summary>使用 OpenSkydive 一定要买套餐吗？</summary>
+        <p>不需要。不登录账户时，OpenSkydive 照常工作，使用本地模型或你自己的 API key。</p></details>
+      <details><summary>积分和存储有什么区别？</summary>
+        <p>积分是消耗的：每个托管模型任务都会用掉一些，新的一个月会有新的额度。存储是保留的：它决定你的账户能同时保存多少长期记忆、同步的技能和客服日志。</p></details>
+      <details><summary>用 agent 接入要花积分吗？</summary>
+        <p>不用。Claude Code、Codex 或其他 agent 通过 MCP 调用 OpenSkydive，在所有套餐里都免费，登不登录都一样。只有任务跑在我们的托管模型上时才消耗积分。</p></details>
+      <details><summary>该选哪个套餐？</summary>
+        <p>所有套餐能做的事情都一样。可以先用 Starter 看看你的任务大概用掉多少积分，每天都把工作交给 OpenSkydive 时再换成 Pro 或 Max。网页控制台会显示你的用量。</p></details>
+      <details><summary>怎么登录？</summary>
+        <p>在应用里打开 设置 &gt; 账户，选择“前往官网登录”。你在浏览器里用 MarsDataAI 账户登录；应用只保存一个设备令牌，退出登录时吊销。</p></details>
+      <details><summary>积分用完了会怎样？</summary>
+        <p>托管模型会暂停，直到你再次购买或升级到更高的套餐；那时没用完的积分会一起转入。本地模型和你自己的 API key 照常可用。</p></details>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="/assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT 许可证</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md">GitHub</a>
+    </div>
+    <p class="fine">套餐由 OpenSkydive 背后的团队 MarsDataAI 销售。OpenSkydive 是独立的开源项目，与 OpenAI 没有隶属或背书关系。</p>
+  </footer>
+  <script src="/pricing-field.js"></script>
+  <script src="/pricing.js"></script>
+  <script src="/support.js"></script>
+  <script src="/nav.js"></script>
+</body>
+</html>

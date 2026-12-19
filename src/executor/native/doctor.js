@@ -6,6 +6,7 @@
 // level, and Explorer is read through UI Automation and window capture.
 import { validate } from "../runtime.js";
 import { NativeExecutor } from "../native.js";
+import { resolveApiKey } from "../../config.js";
 import { platform } from "../../platform/index.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates } from "./helper.js";
 
@@ -51,6 +52,7 @@ async function nativeLines(cfg, tag, os, deps) {
       out.push(`${tag}  ui automation: ${await probe(() => x.ax(os.probeApp, false))}`);
       out.push(`${tag}  window capture: ${await probe(() => x.hash(os.probeApp))}`);
     } else {
+      out.push(...screenLines(tag, await x.client.call("health", {}, { timeoutMs: 5000 }).catch(() => ({}))));
       out.push(`${tag}  accessibility: ${await probe(() => x.ax(os.probeApp, false))}`);
       out.push(`${tag}  screen recording: ${await probe(() => x.hash(os.probeApp))}`);
     }
@@ -69,7 +71,22 @@ export function sessionLines(tag, h) {
   if (h.integrity === "medium") out.push(`${tag}  integrity: medium`);
   else if (h.integrity === "high" || h.integrity === "system") out.push(`${tag}  integrity: ${h.integrity} (elevated; users run at medium, where Windows blocks input into elevated windows: start it unelevated)`);
   else out.push(`${tag}  integrity: ${h.integrity ?? "unknown"}`);
+  if (h.display === "off") out.push(`${tag}  NOT READY: the display is asleep; Windows then stops laying out Store and WinUI apps (Calculator, Paint) and their UI Automation tree shows only a title bar. Wake it (move the mouse or press a key) or turn display sleep off (powercfg /change monitor-timeout-ac 0)`);
+  else if (h.display) out.push(`${tag}  display: ${h.display}`);
   return out;
+}
+
+// macOS: the helper's login session (health `session`). While the screen is locked or another user is
+// switched in, observe and act answer `screen-locked: ...`; a helper older than that check omits it.
+const SCREEN = {
+  locked: "the screen is locked; unlock the Mac",
+  "not-on-console": "this user's session is not on screen (another user is switched in)",
+  "no-session": "the helper runs outside the signed-in desktop",
+};
+export function screenLines(tag, h) {
+  if (!h?.session) return [];
+  if (h.session === "active") return [`${tag}  screen: unlocked, session on screen`];
+  return [`${tag}  NOT READY: ${SCREEN[h.session] ?? `session ${h.session}`}; observe and act answer screen-locked until then`];
 }
 
 async function probe(fn) {
@@ -78,7 +95,25 @@ async function probe(fn) {
     return "ok";
   } catch (e) {
     const err = e.native ?? e.message;
-    if (/^permission: no-desktop/.test(err)) return `NOT READY (${err})`;
+    if (/^(permission: no-desktop|screen-locked:)/.test(err)) return `NOT READY (${err})`;
     return /^permission:/.test(err) ? `NOT GRANTED (${err})` : `unknown (${err})`;
+  }
+}
+
+export async function visionDoctorLine(provider, deps = {}) {
+  const baseUrl = String(provider.baseUrl || "").replace(/\/+$/, "");
+  let apiKey;
+  try {
+    apiKey = (deps.resolveApiKey ?? resolveApiKey)(provider);
+  } catch (e) {
+    return `vision    ${provider.name} API KEY ERROR: ${e.message}`;
+  }
+  const headers = apiKey ? { authorization: `Bearer ${apiKey}` } : {};
+  try {
+    const r = await (deps.fetch ?? fetch)(`${baseUrl}/models`, { headers, signal: AbortSignal.timeout(5000) });
+    const note = r.status === 401 && !apiKey ? " (reachable, auth required)" : "";
+    return `vision    ${provider.name} (${provider.model}, ${provider.convention}, stream=${provider.stream ?? true}) HTTP ${r.status}${note} at ${provider.baseUrl}`;
+  } catch (e) {
+    return `vision    ${provider.name} UNREACHABLE at ${provider.baseUrl}: ${e.message}`;
   }
 }

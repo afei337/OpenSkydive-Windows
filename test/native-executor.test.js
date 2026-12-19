@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { NativeExecutor } from "../src/executor/native.js";
 import { fakeHelper, socketPath, NO_REPLY, PNG } from "./native-fake.js";
 
-const make = (path, opts = {}, deps = {}) => new NativeExecutor({ socket: path, timeoutMs: 2000, launchWaitMs: 2000, ...opts }, () => {}, deps);
+const make = (path, opts = {}, deps = {}) => new NativeExecutor({ socket: path, timeoutMs: 2000, launchWaitMs: 2000, ...opts }, () => {}, { verify: null, ...deps });
 
 test("reads: ax, frame (with lastSize), hash, window, element", async () => {
   const path = socketPath();
@@ -264,6 +264,25 @@ test("laneKey: a helper without the pid op keys on the name", async () => {
   const x = make(path);
   try {
     assert.equal(await x.laneKey("Calculator"), "calculator");
+  } finally {
+    await x.close();
+    await h.close();
+  }
+});
+
+test("lastBlank: true after a frame the helper marked blank, false after the next one with content", async () => {
+  const path = socketPath();
+  let blank = true;
+  const h = await fakeHelper(path, { frame: () => ({ png: PNG.toString("base64"), width: 640, height: 480, ...(blank && { blank: true }) }) });
+  const x = make(path);
+  try {
+    assert.equal(x.lastBlank("mspaint.exe"), false);
+    await x.frame("mspaint.exe");
+    assert.equal(x.lastBlank("mspaint.exe"), true);
+    assert.deepEqual(x.lastSize("mspaint.exe"), { width: 640, height: 480 });
+    blank = false;
+    await x.frame("mspaint.exe");
+    assert.equal(x.lastBlank("mspaint.exe"), false);
   } finally {
     await x.close();
     await h.close();

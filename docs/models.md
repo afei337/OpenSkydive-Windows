@@ -18,7 +18,11 @@ Configure providers in `~/.config/openskydive/config.json`, or with `OPENSKYDIVE
 }
 ```
 
-`convention` sets how the model writes coordinates: `norm1000` (Qwen native `point_2d`), `norm1`
-(fractions) or `pixels`. A wrong convention puts clicks in the wrong place, so benchmark a new model
-first. Only `local-qwen4` has been measured; the other entries are untested examples.
+`convention` sets how the model writes coordinates: `norm1000` (Qwen native `point_2d`), `norm1000yx`
+(Gemini native `[y, x]` on a 0-1000 grid), `norm1` (fractions) or `pixels`. A wrong convention puts clicks in
+the wrong place, so benchmark a new model first with `node bench/grounding-conventions.js <provider>`, which
+scores each convention against `local-qwen4`. Measured: `local-qwen4` (`norm1000`, 20/20) and
+`gemini-3.5-flash-lite` (`norm1000yx` 16/18; `norm1000` 2/18, `norm1` and `pixels` 0/18; 2026-12-16). The hosted
+Mars-2.0 Flare and Mars-2.0 Blaze use `norm1000yx` (18/18 each; Flare `norm1000` 9/18, Blaze 18/18; 2026-12-17). The other
+entries are untested examples.
 

@@ -3,7 +3,7 @@
 // Each message is tagged so the projection can prune it later without parsing its text.
 import { imageSize } from "../vision/grounding.js";
 
-const STATE_CHARS = 4000;
+export const STATE_CHARS = 12000;
 
 // Lines of the AX state without element indices, so a renumbered tree does not count as change.
 const lines = (s) => s.split("\n").map((l) => l.replace(/^\s*\d+ /, "").trim()).filter(Boolean);
@@ -24,7 +24,8 @@ export function record(thread, text, results, seen, run) {
     if (k === last && x.state) {
       const head = x.text + changes(seen.get(x.app), x.state);
       seen.set(x.app, x.state);
-      thread.push({ role: "tool", tool_call_id: x.call.id, content: `${head}\n\nApp state now:\n${x.state.slice(0, STATE_CHARS)}` }, { kind: "state", app: x.app, head, run });
+      const body = x.state.length > STATE_CHARS ? `${x.state.slice(0, STATE_CHARS)}\n... (truncated: ${x.state.length - STATE_CHARS} more chars not shown)` : x.state;
+      thread.push({ role: "tool", tool_call_id: x.call.id, content: `${head}\n\nApp state now:\n${body}` }, { kind: "state", app: x.app, head, run });
     } else {
       thread.push({ role: "tool", tool_call_id: x.call.id, content: x.text }, { kind: "result", run });
     }

@@ -1,0 +1,2 @@
+/* English is the source language: the Swift code holds the English text, so this table stays empty.
+   It exists so macOS counts English as one of the app's localizations. */

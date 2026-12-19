@@ -50,7 +50,7 @@ export async function fakeHelper(path, handlers = {}) {
           if (r === NO_REPLY) continue;
           reply = { id: req.id, ok: true, ...r };
         } catch (e) {
-          reply = { id: req.id, ok: false, error: e.message };
+          reply = { id: req.id, ok: false, error: e.message, ...(e.code && { code: e.code }) };
         }
         if (!c.destroyed) c.write(`${JSON.stringify(reply)}\n`);
       }

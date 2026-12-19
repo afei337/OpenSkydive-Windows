@@ -10,10 +10,11 @@ const app = "com.apple.calculator";
 const type = (n) => tc(`c${n}`, "type_text", { app, text: String(n) });
 const wrapping = (req) => /^Pause here/.test(req.messages.at(-1).content ?? "");
 
+// The check before an answer (verify.js) has its own tests; these count turns without it.
 function runWith(brain, maxTurns) {
   const x = new FakeExecutor();
   const rt = { run: (fn) => fn(), engine: new Engine(x, null, { pollMs: 20 }), log() {} };
-  const run = new AgentRun({ id: "r", instruction: "work", brain, rt, emit() {}, maxTurns });
+  const run = new AgentRun({ id: "r", instruction: "work", brain, rt, emit() {}, maxTurns, verify: false });
   return { run, x };
 }
 

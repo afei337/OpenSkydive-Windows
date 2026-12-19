@@ -5,15 +5,25 @@
 // an MCP agent that takes over its decisions attaches through /channel/* (agent/channel.js).
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Runtime, VERSION } from "./tools.js";
 import { RunManager } from "./agent/runs.js";
 import { agentRoute } from "./agent/http.js";
-import { loadConfig } from "./config.js";
-import { Vision } from "./vision/index.js";
 import { platform } from "./platform/index.js";
 import { mcpLine } from "./mcplog.js";
 import { modelStatus, noteClient } from "./status.js";
+import { Account } from "./account/index.js";
+import { UsageLog } from "./telemetry/usage.js";
+import { deviceInfo } from "./telemetry/device.js";
+import { startTraces, startLifecycle } from "./telemetry/wire.js";
+import { Cloud } from "./account/cloud.js";
+import { accountRoute, accountCallback } from "./account/routes.js";
+import { VoiceModels } from "./voice/models.js";
+import { voiceRoute, voiceUpgrade } from "./voice/routes.js";
+import { doctorLines } from "./executor/native/doctor.js";
+import { loadConfig } from "./config.js";
+import { Vision } from "./vision/index.js";
 import { WechatWatcher } from "./wechat/index.js";
 import { createWechatRoute } from "./wechat/http.js";
 
@@ -42,8 +52,34 @@ export function resolveHttpClient(req, url, body, sessions, seen) {
 }
 
 export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OPENSKYDIVE_TOKEN } = {}) {
-  const rt = new Runtime();
-  const runs = new RunManager(rt);
+  const rt = new Runtime(undefined, { desk: "front" }); // foreground requests hold the host-wide desk (desk.js)
+  // The optional account (docs/account.md) before the runs, so its hosted model is a provider.
+  rt.account = new Account({ cfg: rt.cfg, port, log: rt.log });
+  rt.cloud = new Cloud(rt.account, { logDir: rt.cfg.logDir, version: VERSION, doctor: () => doctorLines(rt.cfg.executor) });
+  // Local run traces (docs/run-traces.md); runs is set below, before the first run.
+  let runs = null;
+  const traces = startTraces(rt, { version: VERSION, lookup: (id) => runs?.runs.get(id) });
+  // The usage log of a signed-in device (docs/usage-log.md): kinds and codes, never text.
+  rt.usage = new UsageLog({
+    account: rt.account, file: join(rt.cfg.logDir, "usage-queue.jsonl"), log: rt.log, traces, pending: join(rt.cfg.logDir, "usage-pending.jsonl"),
+    device: deviceInfo({ version: VERSION, executor: rt.cfg.executor.backend }),
+    deps: { everyMs: Number(process.env.OPENSKYDIVE_USAGE_FLUSH_MS) || undefined },
+  });
+  rt.account.usage = rt.usage;
+  rt.usage.start();
+  rt.account.orders.resume(); // a checkout still waiting from before a restart
+  rt.account.refresh()
+    .then(() => Promise.all([rt.cloud.pullMemory(), rt.cloud.pullSkills()]))
+    .catch((e) => rt.log(`account: not refreshed: ${e.message}`));
+  const skillsPollMs = Math.max(1000, Number(process.env.OPENSKYDIVE_SKILLS_POLL_MS) || 5 * 60_000);
+  const skillsTimer = setInterval(() => {
+    if (rt.account.token) rt.cloud.pullSkills().catch((e) => rt.log(`account: skills sync failed: ${e.message}`));
+  }, skillsPollMs);
+  skillsTimer.unref?.();
+  runs = new RunManager(rt);
+  if (traces) runs.subscribe((ev) => traces.event(ev));
+  rt.lifecycle = startLifecycle(rt, { version: VERSION, check: () => doctorLines(rt.cfg.executor) });
+  const voice = new VoiceModels({ dir: process.env.OPENSKYDIVE_VOICE_DIR || join(platform.stateDir(), "voice"), log: (m) => rt.log(m) });
   const wechat = new WechatWatcher(rt.cfg);
   rt.wechat = wechat;
   const wechatRoute = createWechatRoute(wechat);
@@ -65,27 +101,30 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ name: "openskydive", version: VERSION, started, provider: rt.cfg.provider.name, model: rt.cfg.provider.model,
         agent: { provider: rt.cfg.agent?.provider ?? rt.cfg.provider.name, active_run: runs.active && !runs.active.result ? runs.active.id : null },
-        models: modelStatus(rt, seen, runs.channel), decider: runs.deciderInfo(), ax_trusted: ax }));
+        models: modelStatus(rt, seen, runs.channel), decider: runs.deciderInfo(), lanes: rt.lanes.detail(), ax_trusted: ax }));
       return;
     }
+    if (url.pathname === "/account/callback" && req.method === "GET") return accountCallback(req, res, url, rt.account, rt.cloud);
     if (token && req.headers.authorization !== `Bearer ${token}`) { res.writeHead(401).end(); return; }
     if (url.pathname === "/config/reload" && req.method === "POST") {
       try {
-        const cfg = loadConfig();
-        rt.cfg = cfg;
-        rt.engine.vision = new Vision(cfg.provider);
-        rt.log(`config reloaded: provider=${cfg.provider.name} model=${cfg.provider.model}`);
+        const fresh = loadConfig();
+        Object.assign(rt.cfg, fresh);
+        rt.engine.vision = new Vision(rt.cfg.provider);
+        rt.log(`config reloaded: provider=${rt.cfg.provider.name} model=${rt.cfg.provider.model}`);
         res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ ok: true, provider: cfg.provider.name, model: cfg.provider.model, providers: cfg.providers.map((p) => p.name) }));
+        res.end(JSON.stringify({ ok: true, provider: rt.cfg.provider.name, model: rt.cfg.provider.model, providers: rt.cfg.providers.map((p) => p.name) }));
       } catch (e) {
         res.writeHead(400, { "content-type": "application/json" });
         res.end(JSON.stringify({ ok: false, error: e.message }));
       }
       return;
     }
+    if (url.pathname === "/account" || url.pathname.startsWith("/account/")) return accountRoute(req, res, url, { account: rt.account, cloud: rt.cloud });
     if (url.pathname === "/events" || url.pathname.startsWith("/agent")) return agentRoute(req, res, url, runs);
     if (url.pathname === "/wechat" || url.pathname.startsWith("/wechat/")) return wechatRoute(req, res, url);
     if (url.pathname.startsWith("/channel/")) return runs.channel.route(req, res, url);
+    if (url.pathname.startsWith("/voice/")) return voiceRoute(req, res, url, voice);
     if (url.pathname !== "/mcp") { res.writeHead(404).end(); return; }
     try {
       const chunks = [];
@@ -95,7 +134,9 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
       noteClient(seen, body);
       const { client, sessionId } = resolveHttpClient(req, url, body, sessions, seen);
       if (sessionId) res.setHeader("mcp-session-id", sessionId);
-      const server = rt.server(client);
+      // The MCP session owns the element indices it read; without one, the client name does.
+      const sid = req.headers["mcp-session-id"];
+      const server = rt.server(client, typeof sid === "string" && sid ? `session:${sid}` : sessionId ? `session:${sessionId}` : null);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => { transport.close(); server.close(); });
       await server.connect(transport);
@@ -107,8 +148,14 @@ export function serve({ port = 18790, host = "127.0.0.1", token = process.env.OP
     }
   });
 
+  http.on("upgrade", (req, socket) => {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    const auth = req.headers.authorization ?? (url.searchParams.get("token") ? `Bearer ${url.searchParams.get("token")}` : undefined);
+    if (token && auth !== `Bearer ${token}`) { socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n"); return; }
+    if (!voiceUpgrade(req, socket, url, voice, (m) => rt.log(m), rt.account)) socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+  });
   http.listen(port, host, () => rt.log(`app: listening on http://${host}:${port}/mcp`));
-  const stop = async () => { wechat.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
+  const stop = async () => { clearInterval(skillsTimer); voice.stop(); wechat.stop(); runs.active?.stop(); http.close(); await rt.executor.close(); process.exit(0); };
   for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, stop);
   return http;
 }

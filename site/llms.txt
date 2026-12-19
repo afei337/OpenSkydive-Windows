@@ -1,0 +1,37 @@
+# OpenSkydive
+
+> Agent infra, born from computer use and built for every agent. Open-source (MIT) computer use for any MCP agent on macOS. One MCP call per intent, waits checked on the local machine, and every action in the background: the user's pointer and front app do not move. Vision runs on any OpenAI-compatible model, local or hosted.
+
+OpenSkydive exposes two MCP tools, `observe` and `act`, at `http://127.0.0.1:18790/mcp` (or stdio: `openskydive mcp`). Its macOS executor is its own helper app with Accessibility and Screen Recording grants; it needs no ChatGPT or Codex account. Windows 11 is in preview; Linux is planned.
+
+## Benchmarks
+
+- [Benchmarks page](https://openskydive.bot/benchmarks.html): OpenSkydive, the ChatGPT desktop app's computer-use runtime and agent-desktop on the same seven background macOS tasks, plus four models driving OpenSkydive, agent-desktop and Cua Driver on the same three tasks, each result checked by an independent readback. Includes the date, machine, number of runs and failures.
+- [Scoreboard JSON](https://openskydive.bot/benchmarks/scoreboard.json): the same numbers, machine-readable.
+- [Method, every metric and limits](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md): these are the project's own measurements on one Mac, not an independent leaderboard; anyone can rerun them with `npm run bench` and compare.
+- [Extended eleven-task results](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/native-executor-results.md), including the tasks where every tool fails (canvas drag, Electron editors).
+
+## Docs
+
+- [Wiki & Feature Guide](https://openskydive.bot/wiki.html): background and active modes, virtual agent cursors, permissions, command bar, voice input, multi-agent MCP and troubleshooting FAQ
+- [README](https://github.com/Mars-CRM-Agent/OpenSkydive#readme): features, supported agents, quick start
+- [Native executor](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/native-executor.md): how background control works and its exceptions
+- [Models](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/models.md): vision and planner model setup
+- [Context hub](https://openskydive.bot/context-hub.html): one memory and local file index shared with every MCP agent (in development; today long-term memory serves the command bar only); [design](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/context-hub.md)
+- [Pricing](https://openskydive.bot/pricing.html): Free plan forever (your own agent over MCP, local model or own API key, no account); optional hosted-model plans
+
+## 中文 / Chinese
+
+- [简体中文首页](https://openskydive.bot/zh-CN/): 生于 Computer Use，通向所有 Agent。Agent infra，所有操作都在后台进行
+- [上下文中枢（简体）](https://openskydive.bot/zh-CN/context-hub.html): 所有 AI agent 共用一份记忆和本机文件索引
+- [功能 Wiki（简体）](https://openskydive.bot/zh-CN/wiki.html): 后台模式、虚拟鼠标、权限设置、语音与 MCP 排查指南
+- [基准测试（简体）](https://openskydive.bot/zh-CN/benchmarks.html) · [价格（简体）](https://openskydive.bot/zh-CN/pricing.html)
+- [繁體中文首頁](https://openskydive.bot/zh-TW/): 生於 Computer Use，通向所有 Agent。Agent infra，所有操作都在背景進行
+- [上下文中樞（繁體）](https://openskydive.bot/zh-TW/context-hub.html): 所有 AI agent 共用一份記憶和本機檔案索引
+- [功能 Wiki（繁體）](https://openskydive.bot/zh-TW/wiki.html): 背景模式、虛擬游標、權限設定、語音與 MCP 排解指南
+- [基準測試（繁體）](https://openskydive.bot/zh-TW/benchmarks.html) · [價格（繁體）](https://openskydive.bot/zh-TW/pricing.html)
+- README: [简体中文](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-CN.md), [繁體中文](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md)
+
+## Optional
+
+- [NOTICE](https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/NOTICE.md): independent project, not affiliated with OpenAI

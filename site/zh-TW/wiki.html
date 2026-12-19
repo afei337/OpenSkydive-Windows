@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Wiki 與功能指南：虛擬游標、權限設定、語音與 MCP · OpenSkydive</title>
+  <meta name="description" content="OpenSkydive 官方 Wiki：背景模式與虛擬游標原理、macOS 與 Windows 權限設定、指令列快捷鍵、本機語音模型、多代理 MCP 串接與常見問題排解。">
+  <link rel="canonical" href="https://openskydive.bot/zh-TW/wiki.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/wiki.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/wiki.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/wiki.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/wiki.html">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="OpenSkydive Wiki 與功能指南">
+  <meta property="og:description" content="一頁看懂 OpenSkydive 的虛擬游標、背景控制、權限設定、快捷鍵、語音輸入與多代理 MCP 串接。">
+  <meta property="og:image" content="https://openskydive.bot/assets/openskydive-512.png">
+  <meta property="og:url" content="https://openskydive.bot/zh-TW/wiki.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="/assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="/assets/openskydive-512.png">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/nav.css">
+  <style>
+    .wiki-toc { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .wiki-toc a { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--muted); text-decoration: none; }
+    .wiki-toc a:hover { color: var(--text); border-color: var(--text); }
+    .wiki-table { max-width: 900px; }
+    .wiki-table td:first-child, .wiki-table th:first-child { text-align: left; color: var(--text); font-weight: 600; }
+    .wiki-table td, .wiki-table th { text-align: left; }
+    .faq dt { font-weight: 650; margin-top: 26px; }
+    .faq dd { margin: 6px 0 0; color: var(--muted); max-width: 780px; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        "inLanguage": "zh-TW",
+        "mainEntity": [
+          { "@type": "Question", "name": "我已經開啟了所有權限，為什麼還是看不到 OpenSkydive 的游標？",
+            "acceptedAnswer": { "@type": "Answer", "text": "OpenSkydive 的虛擬游標不會在閒置時常駐顯示，只有在任務實際執行操作步驟時才會出現，並在步驟完成後幾秒自動淡出（同時不會移動你自己的系統滑鼠）。在 macOS 上剛開啟輔助使用或螢幕錄製權限後，請完全結束並重新開啟一次 OpenSkydive；若是透過外部 MCP 用戶端呼叫，也須保持 OpenSkydive 桌面應用程式處於執行狀態。" } },
+          { "@type": "Question", "name": "使用 OpenSkydive 需要安裝 ChatGPT 或 Codex 嗎？",
+            "acceptedAnswer": { "@type": "Answer", "text": "不需要。OpenSkydive 預設使用內建的原生執行助手（macOS 為 OpenSkydiveNative.app，Windows 為 openskydive-native.exe），無需安裝或登入 ChatGPT 與 Codex。" } },
+          { "@type": "Question", "name": "多個 AI agent 或多個游標可以同時操作嗎？",
+            "acceptedAnswer": { "@type": "Answer", "text": "可以。多個 MCP 用戶端或指令列中的 act_together 呼叫會依應用程式分道並行執行，每個任務都會在螢幕上顯示各自附帶名稱標籤的彩色虛擬游標。" } },
+          { "@type": "Question", "name": "為什麼 OpenSkydive 預設不操作瀏覽器、終端機或密碼管理器？",
+            "acceptedAnswer": { "@type": "Answer", "text": "出於安全預設原則，瀏覽器、密碼管理器與終端機預設不會被授權自動化控制；本機服務也僅監聽 127.0.0.1 並拒絕帶有 Origin 標頭的瀏覽器請求。" } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="/zh-TW/"><img src="/assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="主導覽">
+        <a href="/zh-TW/#how">運作方式</a>
+        <a href="/zh-TW/#start">快速開始</a>
+        <a href="/zh-TW/wiki.html" aria-current="page">功能 Wiki</a>
+        <a href="/zh-TW/benchmarks.html">基準測試</a>
+        <a href="/zh-TW/context-hub.html">上下文中樞</a>
+        <a href="/zh-TW/pricing.html">價格</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="語言：繁體中文" title="語言：繁體中文"><span class="lang-code">繁</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/wiki.html" hreflang="en" lang="en">English</a></li>
+            <li><a href="/zh-CN/wiki.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/wiki.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">控制台</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">OpenSkydive 功能 Wiki</p>
+      <h1>把每個功能講清楚。<br><span class="accent">從虛擬游標到 MCP。</span></h1>
+      <p class="lede">這裡彙整了 OpenSkydive 的背景控制原理、虛擬游標觸發機制、macOS 與 Windows 權限設定、指令列快捷鍵與本機語音、多代理 MCP 串接以及常見問題排解。</p>
+      <nav class="wiki-toc" aria-label="Wiki 目錄">
+        <a href="#modes">背景與前景模式</a>
+        <a href="#cursors">虛擬游標說明</a>
+        <a href="#permissions">權限與平台</a>
+        <a href="#bar">指令列與語音</a>
+        <a href="#mcp">多代理 MCP 與安全</a>
+        <a href="#faq">常見排解問答</a>
+      </nav>
+    </section>
+
+    <section id="modes" class="wrap">
+      <p class="eyebrow">執行模式</p>
+      <h2>預設全程背景執行，只在你要求時切到前景。</h2>
+      <div class="cards">
+        <article><h3>背景模式（預設）</h3><p>只擷取目標應用程式視窗，透過輔助使用動作或視窗級指標事件點擊，並直接向該程序輸入文字。你的系統滑鼠與目前前景視窗不會被搶走。</p></article>
+        <article><h3>前景模式（按需切換）</h3><p>當你明確說「把計算機切到前景」時才會將應用程式帶到前面，方便觀看每一步；agent 絕不會擅自切換前景視窗。</p></article>
+        <article><h3>已知前景例外</h3><p>畫布繪圖（<code>draw</code>）會短暫使用真實滑鼠並在畫完後還原；非使用中 Electron 編輯器可能短暫取得焦點不到 1 秒；macOS 微信於前景驅動。</p></article>
+        <article><h3>一次意圖一次呼叫</h3><p>agent 在一次 <code>act</code> 呼叫中送出完整計畫，OpenSkydive 在本機完成等待與狀態檢查，無需每點一下都往返模型。</p></article>
+      </div>
+    </section>
+
+    <section id="cursors" class="wrap">
+      <p class="eyebrow">虛擬游標</p>
+      <h2>什麼時候會出現，為什麼有時看不到？</h2>
+      <p class="muted" style="max-width:760px">每個正在運作的 agent 都有自己帶顏色與名稱標籤的虛擬游標。它<strong>只在任務實際執行 <code>act</code> 操作步驟時出現</strong>，閒置約 3.5 秒（或指令列任務結束後 1.8 秒）就會自動淡出，且不會移動你的系統滑鼠。</p>
+      <table class="chart-table wiki-table">
+        <thead><tr><th>檢查項目</th><th>處理方式</th></tr></thead>
+        <tbody>
+          <tr><td>1. 目前處於閒置狀態</td><td>僅開啟權限不會讓虛擬游標常駐顯示。按 <code>Ctrl+Space</code> 開啟指令列，或讓已串接的 MCP 用戶端發起一次任務觸發 <code>act</code>。</td></tr>
+          <tr><td>2. 剛在系統設定開啟權限</td><td>在 macOS 開啟「輔助使用」或「螢幕錄製」後，請完全結束並重新開啟一次 OpenSkydive，讓系統將權限套用到執行助手。</td></tr>
+          <tr><td>3. 透過外部 MCP 用戶端呼叫</td><td>請保持 OpenSkydive 桌面應用程式處於執行狀態，桌面端會訂閱 <code>/events</code> 並在螢幕上繪製虛擬游標。</td></tr>
+          <tr><td>4. 尚未設定模型或決策端</td><td>在「設定 → 模型」設定視覺/規劃模型，或連接決策端（<code>openskydive claude</code> / <code>openskydive antigravity</code>）。</td></tr>
+          <tr><td>5. 目標應用屬於受限類型</td><td>瀏覽器、密碼管理器與終端機預設禁止自動控制，建議先用「計算機」或「備忘錄」測試。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="permissions" class="wrap">
+      <p class="eyebrow">權限與平台</p>
+      <h2>內建原生核心，無需 ChatGPT 或 Codex。</h2>
+      <div class="cards">
+        <article><h3>輔助使用（macOS）</h3><p>讓內建助手 <code>OpenSkydiveNative.app</code> 讀取介面元素並在背景點擊、輸入，不移動你的滑鼠。</p></article>
+        <article><h3>螢幕錄製（macOS）</h3><p>透過 ScreenCaptureKit 只擷取目標應用程式的單一視窗，即使被其他視窗遮住也能看清。</p></article>
+        <article><h3>麥克風（按需）</h3><p>僅在你語音輸入任務時使用；支援 Whisper、SenseVoice、Parakeet 本機語音模型離線轉寫。</p></article>
+        <article><h3>Windows 11</h3><p>提供桌面應用程式與 Rust <code>native-win</code> 執行器；經典 Win32、檔案總管與 XAML 可背景執行，Chromium/Electron 會回報 <code>needs-focus</code>。</p></article>
+      </div>
+      <p class="muted" style="max-width:760px;margin-top:16px">提示：如果系統設定隱私清單裡沒出現 OpenSkydive，直接把引導浮窗裡的應用程式圖示拖進清單並開啟開關即可。隨時可用 <code>openskydive://permissions</code> 重新開啟權限頁。</p>
+    </section>
+
+    <section id="bar" class="wrap">
+      <p class="eyebrow">指令列、語音與設定</p>
+      <h2>打字、說話、即時修正，設定也能一句話改好。</h2>
+      <ul class="ticks">
+        <li><strong>叫出與關閉：</strong>預設 <code>Ctrl+Space</code>（macOS），或點擊 Dock 圖示；快捷鍵可在「設定 → 一般」自訂。</li>
+        <li><strong>語音輸入：</strong>輕按左 Control 開始說話，或按住左 Control 說話；可在「設定 → 語音」下載本機模型並編輯詞彙替換表。</li>
+        <li><strong>即時修正或停止：</strong>任務執行中直接送出新訊息即可即時改道；按 <code>Ctrl+Option+Esc</code> 隨時中止。</li>
+        <li><strong>原地改設定：</strong>直接在指令列說「開啟設定」「把輸入框放大一點」或「把 OpenSkydive 換成繁體中文/英文」即可套用。</li>
+        <li><strong>OpenSkydive 自我問答：</strong>在指令列直接詢問 OpenSkydive 自己的功能、游標、權限或快捷鍵，它會透過內建 <code>product_docs</code> 查閱這份官方文件並準確回答。</li>
+      </ul>
+    </section>
+
+    <section id="mcp" class="wrap">
+      <p class="eyebrow">多代理 MCP 與安全</p>
+      <h2>所有 AI agent 共用一套本機佇列。</h2>
+      <ul class="ticks">
+        <li><strong>HTTP 或 stdio 串接：</strong><code>http://127.0.0.1:18790/mcp</code> 或 <code>openskydive mcp</code>。已驗證串接 Claude Code、DeepSeek Harness、WorkBuddy、豆包工作、Grok Bot、OpenCode、Oh My Pi、OpenClaw、Hermes Agent、Cindy 與 Antigravity。</li>
+        <li><strong>多游標並行：</strong>不同應用程式上的任務以及同一應用程式上的純指標計畫可並行運作，各自顯示獨立彩色游標（如剪映五游標剪輯、Excel 五游標協同填表）。</li>
+        <li><strong>任意 OpenAI 相容模型與 Gemini Live：</strong>支援本機 Qwen4、Ollama、LM Studio、vLLM、llama.cpp 或託管閘道；Gemini Live 支援每秒最高 1 幀即時視窗串流。</li>
+        <li><strong>安全預設：</strong>僅監聽 <code>127.0.0.1</code>，拒絕瀏覽器 <code>Origin</code> 請求，支援 <code>OPENSKYDIVE_TOKEN</code>，且預設絕不授權瀏覽器、終端機與密碼管理器。</li>
+      </ul>
+    </section>
+
+    <section id="faq" class="wrap">
+      <p class="eyebrow">常見排解問答</p>
+      <h2>問與答</h2>
+      <dl class="faq">
+        <dt>我已經開啟了所有權限，為什麼還是看不到 OpenSkydive 的游標？</dt>
+        <dd>OpenSkydive 的虛擬游標不會在閒置時常駐顯示，只有在任務實際執行操作步驟時才會出現，並在步驟完成後幾秒自動淡出（同時不會移動你自己的系統滑鼠）。在 macOS 上剛開啟輔助使用或螢幕錄製權限後，請完全結束並重新開啟一次 OpenSkydive；若是透過外部 MCP 用戶端呼叫，也須保持 OpenSkydive 桌面應用程式處於執行狀態。</dd>
+        <dt>使用 OpenSkydive 需要安裝 ChatGPT 或 Codex 嗎？</dt>
+        <dd>不需要。OpenSkydive 預設使用內建的原生執行助手（macOS 為 <code>OpenSkydiveNative.app</code>，Windows 為 <code>openskydive-native.exe</code>），無需安裝或登入 ChatGPT 與 Codex。</dd>
+        <dt>多個 AI agent 或多個游標可以同時操作嗎？</dt>
+        <dd>可以。多個 MCP 用戶端或指令列中的 <code>act_together</code> 呼叫會依應用程式分道並行執行，每個任務都會在螢幕上顯示各自附帶名稱標籤的彩色虛擬游標。</dd>
+        <dt>為什麼 OpenSkydive 預設不操作瀏覽器、終端機或密碼管理器？</dt>
+        <dd>出於安全預設原則，瀏覽器、密碼管理器與終端機預設不會被授權自動化控制；本機服務也僅監聽 <code>127.0.0.1</code> 並拒絕帶有 <code>Origin</code> 標頭的瀏覽器請求。</dd>
+        <dt>遇到問題怎麼快速自檢？</dt>
+        <dd>在終端機執行 <code>openskydive doctor</code> 可一鍵檢查原生執行器、權限狀態與視覺模型設定。若仍未解決，可點擊本頁右下角客服按鈕或寄信至 <code>support@openskydive.bot</code>，附上系統版本與 doctor 輸出。</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="/assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT 授權</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive 是獨立的開源專案，與 OpenAI 及本頁提到的任何用戶端都沒有隸屬、背書或關聯關係；這些名稱僅用於標明相容的軟體。</p>
+  </footer>
+  <script src="/theme.js"></script>
+  <script src="/nav.js"></script>
+  <script src="/support.js"></script>
+</body>
+</html>

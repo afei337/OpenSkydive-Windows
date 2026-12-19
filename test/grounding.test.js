@@ -12,6 +12,7 @@ test("parses labelled, xy and bare pairs", () => {
 test("scales conventions and rejects points outside the frame", () => {
   const size = { width: 460, height: 816 };
   assert.deepEqual(toPixels([382, 650], "norm1000", size), [176, 530]);
+  assert.deepEqual(toPixels([650, 382], "norm1000yx", size), [176, 530]);
   assert.deepEqual(toPixels([0.5, 0.5], "norm1", size), [230, 408]);
   assert.deepEqual(toPixels([10, 20], "pixels", size), [10, 20]);
   assert.equal(toPixels([852, 774], "pixels", size), null);

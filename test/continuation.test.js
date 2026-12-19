@@ -16,6 +16,7 @@ import { Engine } from "../src/engine.js";
 
 const CALC = "com.apple.calculator";
 const typeTurn = (id, text) => ({ calls: [tc(id, "type_text", { app: CALC, text })] });
+const lookTurn = (id) => ({ calls: [tc(id, "observe", { app: CALC, screenshot: true })] }); // the check before an answer
 const OBS = { text: "* 🔴 (10:00) User asked to type 42\n* ✅ (10:01) Display shows 42\n<current-task>\nPrimary: none: the last task is finished\n</current-task>" };
 
 function manager({ planner, memory, contextTokens = 32768, logDir = mkdtempSync(join(tmpdir(), "osd-")) }) {
@@ -27,7 +28,7 @@ function manager({ planner, memory, contextTokens = 32768, logDir = mkdtempSync(
 const users = (req) => req.messages.filter((m) => m.role === "user" && typeof m.content === "string").map((m) => m.content);
 
 test("below the threshold a follow-up continues the thread with raw history and no observer call", async () => {
-  const planner = new ScriptBrain([typeTurn("a", "42"), { text: "Display shows 42." }, { text: "It was 42." }]);
+  const planner = new ScriptBrain([typeTurn("a", "42"), lookTurn("v"), { text: "Display shows 42." }, { text: "It was 42." }]);
   const memory = new ScriptBrain([OBS]);
   const runs = manager({ planner, memory });
   const r1 = runs.start("type 42");
@@ -44,7 +45,7 @@ test("below the threshold a follow-up continues the thread with raw history and 
 
 test("a follow-up after a large run carries observations instead of the observed messages", async () => {
   const planner = new ScriptBrain([
-    { calls: [tc("o", "observe", { app: CALC, screenshot: true })] }, typeTurn("a", "42"), { text: "Display shows 42." }, { text: "Now 7." },
+    { calls: [tc("o", "observe", { app: CALC, screenshot: true })] }, typeTurn("a", "42"), lookTurn("v"), { text: "Display shows 42." }, { text: "Now 7." },
   ]);
   const memory = new ScriptBrain([OBS]);
   const runs = manager({ planner, memory, contextTokens: 1500 });

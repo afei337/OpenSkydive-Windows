@@ -5,6 +5,8 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 namespace OpenSkydiveHud
@@ -29,10 +31,19 @@ namespace OpenSkydiveHud
         private int round, failLimit = 3, failCount, thoughtChars, runStartTick;
         private string lastFailureExplain = "";
         private HudItem answerItem, activeThink;
+        private HudItem verifyItem;
+        private int wechatPending, wechatNew;
+        private string wechatTip = "";
+        private string lanesText = "";
+        private Panel approvalBar;
+        private Label approvalText;
+        private string approvalRunId = "", approvalId = "";
+        private bool backgroundBlockedHint;
         private readonly List<Dictionary<string, object>> providers = new List<Dictionary<string, object>>();
 
         private Panel header;
         private HudTimeline timeline;
+        private HudIdleOverview idleOverview;
         private Label modelLabel, reasonLabel, footDot, footStatus, footRight;
         private HudModelButton modelBtn;
         private readonly HudModeButton[] modeBtns = new HudModeButton[3];
@@ -74,6 +85,18 @@ namespace OpenSkydiveHud
             }
         }
         public string SelectedProvider { get { return selectedProvider; } }
+        public bool IsRunning { get { return running; } }
+        public string ModelName { get { return modelBtn != null ? modelBtn.ModelName : ""; } }
+        public string ModelProvider { get { return selectedProvider ?? ""; } }
+        public bool MultiCursorEnabled { get { return owner.MultiCursorEnabled; } }
+        public string ReasoningName
+        {
+            get
+            {
+                for (int i = 0; i < ModeKeys.Length; i++) if (ModeKeys[i] == effortMode) return ModeNames[i];
+                return ModeNames[0];
+            }
+        }
 
         public HudForm(MainForm main)
         {
@@ -132,6 +155,12 @@ namespace OpenSkydiveHud
             timeline.Location = new Point(14, 60); timeline.Size = new Size(612, 354);
             timeline.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Controls.Add(timeline);
+
+            idleOverview = new HudIdleOverview(this);
+            idleOverview.Location = timeline.Location; idleOverview.Size = timeline.Size;
+            idleOverview.Anchor = timeline.Anchor;
+            idleOverview.Visible = false;
+            Controls.Add(idleOverview);
 
             modelLabel = MakeLabel("模型", 18, 424, 46, 38);
             modelBtn = new HudModelButton(this);
@@ -197,12 +226,26 @@ namespace OpenSkydiveHud
             footRight.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             footDot.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
 
+            approvalBar = new Panel();
+            approvalBar.Location = new Point(18, 340); approvalBar.Size = new Size(604, 66);
+            approvalBar.BackColor = P.PanelStrong; approvalBar.Visible = false;
+            approvalText = new Label();
+            approvalText.Location = new Point(12, 8); approvalText.Size = new Size(406, 50);
+            approvalText.Font = FontSmall; approvalText.ForeColor = P.Text; approvalText.BackColor = Color.Transparent;
+            approvalBar.Controls.Add(approvalText);
+            Button allowBtn = new Button(); allowBtn.Text = "允许"; allowBtn.Location = new Point(430, 18); allowBtn.Size = new Size(72, 30);
+            allowBtn.Click += new EventHandler(delegate { AnswerApproval(true); });
+            Button denyBtn = new Button(); denyBtn.Text = "拒绝"; denyBtn.Location = new Point(510, 18); denyBtn.Size = new Size(72, 30);
+            denyBtn.Click += new EventHandler(delegate { AnswerApproval(false); });
+            approvalBar.Controls.Add(allowBtn); approvalBar.Controls.Add(denyBtn);
+            Controls.Add(approvalBar);
+
             tickTimer.Interval = 250;
             tickTimer.Tick += new EventHandler(TickTimer_Tick);
             hideTimer.Tick += new EventHandler(HideTimer_Tick);
 
             FormClosing += new FormClosingEventHandler(delegate(object s, FormClosingEventArgs e) { if (!allowClose) { e.Cancel = true; Hide(); } });
-            Resize += new EventHandler(delegate { UpdateRegion(); });
+            Resize += new EventHandler(delegate { UpdateRegion(); if (running) owner.UpdateRunBadge(statusText); });
             SizeChanged += new EventHandler(delegate { UpdateRegion(); });
             HandleCreated += new EventHandler(delegate { try { SendMessage(input.Handle, 0x1501, (IntPtr)1, "输入指令，Enter 发送…"); } catch { } });
 
@@ -251,13 +294,23 @@ namespace OpenSkydiveHud
             g.SmoothingMode = SmoothingMode.AntiAlias;
             HudDraw.DrawLogo(g, new RectangleF(18, 12, 36, 36));
             TextRenderer.DrawText(g, "OpenSkydive", FontBrand, new Rectangle(62, 9, 190, 22), p.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            TextRenderer.DrawText(g, "Windows · 桌面代理", FontSub, new Rectangle(62, 31, 190, 16), p.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            string subtitle = "Windows · 桌面代理" + (lanesText.Length > 0 ? " · " + lanesText : "");
+            TextRenderer.DrawText(g, subtitle, FontSub, new Rectangle(62, 31, 204, 16), p.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             Size sz = TextRenderer.MeasureText(statusText, FontSmall, new Size(400, 20), TextFormatFlags.NoPadding);
             int sx = 482 - sz.Width - 12;
             if (sx < 220) sx = 220;
             using (SolidBrush b = new SolidBrush(statusColor))
                 g.FillEllipse(b, sx, 26, 7, 7);
             TextRenderer.DrawText(g, statusText, FontSmall, new Rectangle(sx + 12, 14, 220, 32), p.Muted, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            int wechatCount = wechatPending > 0 ? wechatPending : wechatNew;
+            if (wechatCount > 0)
+            {
+                string wtxt = "微信 " + wechatCount;
+                Size wsz = TextRenderer.MeasureText(wtxt, FontSmall, new Size(200, 20), TextFormatFlags.NoPadding);
+                Rectangle wb = new Rectangle(268, 17, wsz.Width + 14, 22);
+                HudDraw.FillRound(g, new RectangleF(wb.X, wb.Y, wb.Width, wb.Height), 9f, Color.FromArgb(34, p.Ok));
+                TextRenderer.DrawText(g, wtxt, FontSmall, new Rectangle(wb.X + 7, wb.Y, wsz.Width + 2, wb.Height), p.Ok, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            }
             using (Pen pen = new Pen(p.Line, 1f)) g.DrawLine(pen, 14, 59, Width - 14, 59);
         }
 
@@ -300,10 +353,82 @@ namespace OpenSkydiveHud
             input.Focus(); input.SelectionStart = input.TextLength;
         }
 
+        private string dictBase = "";
+        private bool dictPreview;
+
+        public void ShowDictationPreview(string text)
+        {
+            if (!dictPreview) { dictBase = input.Text; dictPreview = true; }
+            string t = (text ?? "").Trim();
+            string sep = dictBase.Length > 0 && !dictBase.EndsWith(" ") && t.Length > 0 ? " " : "";
+            input.Text = dictBase + (t.Length > 0 ? sep + t : "");
+            input.SelectionStart = input.TextLength;
+        }
+
+        public void CompleteDictation(string text)
+        {
+            if (!dictPreview) dictBase = input.Text;
+            ShowDictationPreview(text);
+            dictPreview = false;
+            dictBase = "";
+            input.Focus();
+            input.SelectionStart = input.TextLength;
+        }
+
         public void SetVoiceListening(bool listening)
         {
             micBtn.Active = listening;
+            if (!listening) micBtn.Level = 0f;
             micBtn.Invalidate();
+        }
+
+        public void SetLanes(string text)
+        {
+            text = text ?? "";
+            if (lanesText == text) return;
+            lanesText = text;
+            header.Invalidate();
+        }
+
+        public void ShowApproval(string runId, string id, string name, string app, string target)
+        {
+            approvalRunId = runId ?? "";
+            approvalId = id ?? "";
+            string what = (app ?? "") + (name != null && name.Length > 0 ? " · " + name : "") + (target != null && target.Length > 0 ? " · " + target : "");
+            approvalText.Text = "外部任务请求：" + what + "\n允许这一步在本机执行吗？";
+            approvalBar.Visible = true;
+            approvalBar.BringToFront();
+            AddNotice("等待确认：" + what);
+        }
+
+        private void AnswerApproval(bool allow)
+        {
+            if (approvalId.Length == 0) return;
+            Dictionary<string, object> body = new Dictionary<string, object>();
+            body["run_id"] = approvalRunId;
+            body["approval_id"] = approvalId;
+            body["allow"] = allow;
+            body["reason"] = allow ? "approved in HUD" : "declined in HUD";
+            try { owner.PostJson("/agent/task/approve", new JavaScriptSerializer().Serialize(body)); } catch { }
+            approvalId = ""; approvalRunId = "";
+            approvalBar.Visible = false;
+            AddNotice(allow ? "已允许该步骤" : "已拒绝该步骤");
+        }
+
+        public void SetVoiceLevel(double level)
+        {
+            micBtn.Level = (float)Math.Max(0.0, Math.Min(1.0, level));
+            micBtn.Invalidate();
+        }
+
+        public void SetWechatBadge(int pending, int newCount, string tipText)
+        {
+            wechatPending = Math.Max(0, pending);
+            wechatNew = Math.Max(0, newCount);
+            wechatTip = tipText ?? "";
+            if (idleOverview != null) idleOverview.SetWechat(wechatPending);
+            try { tip.SetToolTip(header, wechatTip.Length > 0 ? wechatTip : "微信本地读者（只读）"); } catch { }
+            header.Invalidate();
         }
 
         public void SetVoiceStatus(string status)
@@ -335,16 +460,19 @@ namespace OpenSkydiveHud
             modelLabel.ForeColor = p.Muted; reasonLabel.ForeColor = p.Muted;
             footDot.BackColor = p.Bg; footStatus.BackColor = p.Bg; footRight.BackColor = p.Bg;
             footDot.ForeColor = statusColor; footStatus.ForeColor = p.Muted; footRight.ForeColor = p.Dim;
+            if (approvalBar != null) { approvalBar.BackColor = p.PanelStrong; approvalText.ForeColor = p.Text; }
             themeBtn.SetIcon(light ? "sun" : "moon");
             runModeSwitch.Invalidate();
             Invalidate(true);
             timeline.RefreshView();
+            if (idleOverview != null) idleOverview.RefreshUi();
         }
 
         private void ApplyModeSelection()
         {
             for (int i = 0; i < modeBtns.Length; i++) modeBtns[i].Selected = (ModeKeys[i] == effortMode);
             for (int i = 0; i < modeBtns.Length; i++) modeBtns[i].Invalidate();
+            if (idleOverview != null) idleOverview.Invalidate();
         }
 
         public void SelectModeByKey(string key)
@@ -371,7 +499,30 @@ namespace OpenSkydiveHud
             sc.HudBackgroundMode = backgroundMode;
             sc.Save();
             runModeSwitch.Background = backgroundMode;
+            if (idleOverview != null) idleOverview.Invalidate();
             MainForm.Log("background mode=" + backgroundMode);
+        }
+
+        private static bool IsBackgroundBlockedText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            if (!Regex.IsMatch(text, "后台|background", RegexOptions.IgnoreCase)) return false;
+            return Regex.IsMatch(text, "前台|foreground|needs-focus|切换|无法|不能|只能读取|限制|blocked|cannot|unable", RegexOptions.IgnoreCase);
+        }
+
+        // User accepted the "switch to foreground and continue" dialog: flip the mode on, persist it,
+        // and let MainForm send the continuation instruction.
+        public void SwitchToForegroundAndContinue()
+        {
+            backgroundMode = false;
+            ShellConfig sc = owner.GetShellConfig();
+            sc.HudBackgroundMode = false;
+            sc.Save();
+            runModeSwitch.Background = false;
+            runModeSwitch.Invalidate();
+            if (idleOverview != null) idleOverview.Invalidate();
+            MainForm.Log("background mode=false (switched for foreground continuation)");
+            owner.ContinueInForeground();
         }
 
         private static string Str(Dictionary<string, object> d, string k)
@@ -427,6 +578,7 @@ namespace OpenSkydiveHud
                 modelBtn.SetModel(model.Length > 0 ? model : selectedProvider, selectedProvider);
             }
             else modelBtn.SetModel("未配置模型", "");
+            if (idleOverview != null) idleOverview.Invalidate();
         }
 
         private void ShowModelMenu()
@@ -490,6 +642,53 @@ namespace OpenSkydiveHud
         {
             running = run;
             actionBtn.SetStopping(run);
+            SyncIdleOverview();
+        }
+
+        // The idle overview and the timeline share the same rectangle: show the overview only
+        // while there is no conversation and no run in progress.
+        public void SyncIdleOverview()
+        {
+            if (idleOverview == null || timeline == null) return;
+            bool show = !running && timeline.Items.Count == 0;
+            timeline.Visible = !show;
+            idleOverview.Visible = show;
+            if (show) idleOverview.BringToFront();
+            if (show) idleOverview.Invalidate();
+        }
+
+        public void SetHealthOverview(bool ok, string version, bool lanesKnown, int runningLanes, int waitingLanes)
+        {
+            if (idleOverview != null) idleOverview.SetHealth(ok, version, lanesKnown, runningLanes, waitingLanes);
+        }
+
+        public void RefreshOverview()
+        {
+            if (idleOverview != null) idleOverview.Invalidate();
+        }
+
+        public void SetAccountOverview(bool signedIn, string email, string plan, string credits)
+        {
+            if (idleOverview != null) idleOverview.SetAccount(signedIn, email, plan, credits);
+        }
+
+        public void SetVoiceOverview(string modelId, bool ready, string stateText)
+        {
+            if (idleOverview != null) idleOverview.SetVoice(modelId, ready, stateText);
+        }
+
+        public void RunIdleAction(string action)
+        {
+            MainForm.Log("idle action: " + action);
+            if (action == "settings") owner.ShowSettings();
+            else if (action == "model") owner.ShowModelManager();
+            else if (action == "voice") owner.ShowSettingsTab(3);
+            else if (action == "traces") owner.OpenTraces();
+            else if (action == "appwin") owner.OpenAppWin();
+            else if (action == "account") owner.AccountLogin();
+            else if (action == "skills") owner.OpenSkills();
+            else if (action == "multicursor") owner.SetMultiCursor(!owner.MultiCursorEnabled);
+            if (idleOverview != null) idleOverview.Invalidate();
         }
 
         public void BeginTask(string instruction)
@@ -501,6 +700,8 @@ namespace OpenSkydiveHud
             answerItem = null; activeThink = null;
             runStartTick = Environment.TickCount;
             timeline.Items.Clear();
+            verifyItem = null;
+            backgroundBlockedHint = false;
             HudItem u = new HudItem(); u.Kind = HudItemKind.User; u.Text = instruction;
             timeline.AddItem(u, true);
             statusText = "准备中"; statusColor = P.Warn;
@@ -541,6 +742,7 @@ namespace OpenSkydiveHud
                     Top = area.Bottom - Height - 18;
                     Show();
                 }
+                owner.UpdateRunBadge(statusText);
             }
             catch { }
         }
@@ -555,6 +757,7 @@ namespace OpenSkydiveHud
         {
             hideTimer.Stop();
             Hide();
+            if (running) owner.UpdateRunBadge(statusText);
         }
 
         public void ScheduleAutoHide()
@@ -624,6 +827,13 @@ namespace OpenSkydiveHud
             }
             else if (name == "observe" && Bool(args, "screenshot")) extra = " · screenshot";
             else if (name == "press_key") { string k = Str(args, "key"); if (k.Length > 0) extra = " · " + k; }
+            else if (name == "wait_for")
+            {
+                string c = Str(args, "contains");
+                if (c.Length == 0) c = Str(args, "gone");
+                if (c.Length == 0) c = Str(args, "question");
+                if (c.Length > 0) extra = " · 等待「" + c + "」";
+            }
             else if (name == "click")
             {
                 object el;
@@ -631,6 +841,24 @@ namespace OpenSkydiveHud
                 else if (args.ContainsKey("x")) extra = " · " + Str(args, "x") + "," + Str(args, "y");
             }
             return (app + extra).Trim();
+        }
+
+        private static string ToolIcon(string name)
+        {
+            switch (name)
+            {
+                case "observe": return "eye";
+                case "click": case "scroll": case "drag": case "locate_click": return "mouse";
+                case "type_text": case "press_key": return "keyboard";
+                case "wait_for": return "wait";
+                case "draw": return "pen";
+                case "open_app": case "activate_app": return "window";
+                case "quit_app": return "x";
+                case "open_settings": case "change_settings": case "resize_bar": return "settings";
+                case "read_wechat": case "read_wechat_image": return "chat";
+                case "search_apps": case "install_app": return "spark";
+                default: return "pen";
+            }
         }
 
         private HudItem AddThinkIfNeeded()
@@ -664,13 +892,14 @@ namespace OpenSkydiveHud
                 if (state == "planning")
                 {
                     AddThinkIfNeeded();
-                    statusText = "正在思考"; statusColor = P.Warn;
+                    statusText = msg == "verifying" ? "自检中" : "正在思考"; statusColor = P.Warn;
                 }
                 else if (state == "acting") { statusText = "正在操作"; statusColor = P.Warn; }
                 else if (state == "done") { statusText = "已完成"; statusColor = P.Ok; }
                 else if (state == "stopped") { statusText = "已停止"; statusColor = P.Ok; }
                 else if (state == "error") { statusText = "出错"; statusColor = P.Danger; }
                 footDot.ForeColor = statusColor;
+                owner.UpdateRunBadge(statusText);
                 header.Invalidate();
             }
             else if (type == "thought")
@@ -701,10 +930,17 @@ namespace OpenSkydiveHud
                 if (state == "started")
                 {
                     Dictionary<string, object> args = ev.ContainsKey("args") ? ev["args"] as Dictionary<string, object> : null;
-                    HudItem s = new HudItem(); s.Kind = HudItemKind.Step; s.Title = name; s.Arg = ArgSummary(name, args); s.State = "active"; s.Icon = "pen";
+                    HudItem s = new HudItem(); s.Kind = HudItemKind.Step; s.Title = name; s.Arg = ArgSummary(name, args); s.State = "active"; s.Icon = ToolIcon(name);
+                    s.StartTick = Environment.TickCount;
+                    if (name == "wait_for")
+                    {
+                        int tmo = args != null ? Num(args, "timeout_ms") : 0;
+                        s.TotalMs = tmo > 0 ? Math.Min(tmo, 30000) : 5000;
+                    }
                     timeline.AddItem(s, true);
                     statusText = "正在操作"; statusColor = P.Warn;
                     footDot.ForeColor = statusColor;
+                    owner.UpdateRunBadge("正在操作：" + name);
                     header.Invalidate();
                 }
                 else
@@ -733,12 +969,61 @@ namespace OpenSkydiveHud
             {
                 string action = Str(ev, "action");
                 string label = Str(ev, "label");
+                if (action.Length > 0) owner.UpdateRunBadge("执行：" + action + (label.Length > 0 ? " · " + label : ""));
                 for (int i = timeline.Items.Count - 1; i >= 0; i--)
                 {
                     HudItem it = timeline.Items[i];
                     if (it.Kind == HudItemKind.Step && it.State == "active") { it.Sub = Clip("正在执行：" + action + (label.Length > 0 ? " · " + label : ""), 160); break; }
                 }
                 timeline.RefreshView();
+            }
+            else if (type == "verify")
+            {
+                string vstate = Str(ev, "state");
+                string reason = Str(ev, "reason");
+                if (verifyItem == null)
+                {
+                    verifyItem = new HudItem();
+                    verifyItem.Kind = HudItemKind.Step; verifyItem.Title = "结果自检"; verifyItem.Arg = "复查屏幕";
+                    verifyItem.Icon = "shield"; verifyItem.State = "active";
+                    timeline.AddItem(verifyItem, true);
+                }
+                if (vstate == "asking")
+                {
+                    verifyItem.State = "active"; verifyItem.Sub = "模型改动了应用，正在要求复查结果…";
+                    statusText = "自检中"; statusColor = P.Warn;
+                }
+                else if (vstate == "checking")
+                {
+                    verifyItem.State = "active"; verifyItem.Sub = "正在对照用户请求检查最新状态与截图…";
+                    statusText = "自检中"; statusColor = P.Warn;
+                }
+                else if (vstate == "passed")
+                {
+                    verifyItem.State = "ok"; verifyItem.Sub = "自检通过：结果与用户请求一致";
+                }
+                else if (vstate == "not_done")
+                {
+                    verifyItem.State = "failed"; verifyItem.Sub = Clip("自检未通过：" + (reason.Length > 0 ? reason : "结果未显示完成") + "（已退回继续处理）", 200);
+                    if (IsBackgroundBlockedText(reason)) { backgroundBlockedHint = true; owner.OfferForegroundSwitch(); }
+                }
+                else if (vstate == "failed")
+                {
+                    verifyItem.State = "failed"; verifyItem.Sub = Clip("自检未通过：" + (reason.Length > 0 ? reason : "结果未显示完成"), 200);
+                    if (IsBackgroundBlockedText(reason)) { backgroundBlockedHint = true; owner.OfferForegroundSwitch(); }
+                }
+                footDot.ForeColor = statusColor;
+                owner.UpdateRunBadge(statusText);
+                timeline.RefreshView();
+                header.Invalidate();
+            }
+            else if (type == "approval")
+            {
+                ShowApproval(rid, Str(ev, "approval_id"), Str(ev, "name"), Str(ev, "app"), Str(ev, "target"));
+                statusText = "等待确认"; statusColor = P.Warn;
+                footDot.ForeColor = statusColor;
+                owner.UpdateRunBadge(statusText);
+                header.Invalidate();
             }
             else if (type == "turn")
             {
@@ -754,9 +1039,15 @@ namespace OpenSkydiveHud
                 }
                 timeline.RefreshView();
             }
+            else if (type == "needs-front")
+            {
+                if (backgroundMode) owner.OfferForegroundSwitch();
+            }
             else if (type == "final")
             {
-                FinishRun(Bool(ev, "ok"), Str(ev, "text"), Num(ev, "turns"), Num(ev, "tool_calls"), Num(ev, "ms"));
+                string ftext = Str(ev, "text");
+                FinishRun(Bool(ev, "ok"), ftext, Num(ev, "turns"), Num(ev, "tool_calls"), Num(ev, "ms"));
+                if (backgroundMode && (backgroundBlockedHint || IsBackgroundBlockedText(ftext))) owner.OfferForegroundSwitch();
             }
         }
 
@@ -770,7 +1061,7 @@ namespace OpenSkydiveHud
         {
             hideTimer.Stop();
             SetRunning(true);
-            round = 0; failCount = 0; thoughtChars = 0; answerItem = null; activeThink = null;
+            round = 0; failCount = 0; thoughtChars = 0; answerItem = null; activeThink = null; verifyItem = null; backgroundBlockedHint = false;
             lastFailureExplain = "";
             runStartTick = Environment.TickCount;
             timeline.Items.Clear();
@@ -792,6 +1083,8 @@ namespace OpenSkydiveHud
         {
             bool wasRunning = running;
             SetRunning(false);
+            approvalId = ""; approvalRunId = "";
+            if (approvalBar != null) approvalBar.Visible = false;
             tickTimer.Stop();
             if (activeThink != null) { activeThink.State = ok ? "ok" : "failed"; activeThink.Title = ok ? "思考完成" : "思考结束"; activeThink.Open = false; activeThink = null; }
             foreach (HudItem it in timeline.Items)
@@ -815,7 +1108,17 @@ namespace OpenSkydiveHud
             footDot.ForeColor = statusColor;
             footStatus.Text = (ok ? "已完成" : "未完成") + " · " + turns + " 轮 · " + tools + " 次工具调用 · " + (ms / 1000.0).ToString("0.0") + " 秒";
             footRight.Text = "工具失败 " + failCount + " / " + failLimit;
+            statusText = ok ? "已完成" : "未完成"; statusColor = ok ? P.Ok : P.Danger;
+            owner.UpdateRunBadge(statusText);
             header.Invalidate();
+            if (idleOverview != null)
+            {
+                string runPreview = "";
+                for (int i = 0; i < timeline.Items.Count; i++)
+                    if (timeline.Items[i].Kind == HudItemKind.User) { runPreview = timeline.Items[i].Text; break; }
+                if (runPreview.Length == 0) runPreview = shown;
+                idleOverview.RecordRun(ok, turns, tools, ms, runPreview);
+            }
             if (wasRunning) { ShowHud(); ScheduleAutoHide(); }
         }
     }

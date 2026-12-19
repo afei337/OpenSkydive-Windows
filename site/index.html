@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>OpenSkydive: agent infra, born from computer use</title>
+  <meta name="description" content="Open-source computer use for any MCP agent. One call per intent, local waits, and every action in the background: your pointer and your front app never move.">
+  <link rel="canonical" href="https://openskydive.bot/">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <meta property="og:title" content="OpenSkydive: agent infra, born from computer use">
+  <meta property="og:description" content="One call per intent, local waits, and every action in the background. MIT licensed, for macOS.">
+  <meta property="og:image" content="https://openskydive.bot/assets/demo/demo-notes-pelican.jpg">
+  <meta property="og:url" content="https://openskydive.bot/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/openskydive-512.png">
+  <script>
+    // Apply a theme pinned with the toggle before first paint; otherwise CSS follows the system.
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="#top"><img src="assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#start">Get started</a>
+        <a href="wiki.html">Wiki</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="context-hub.html">Context hub</a>
+        <a href="pricing.html">Pricing</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="Language: English" title="Language: English"><span class="lang-code">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/" hreflang="en" lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh-CN/" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">Console</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">Open source · MIT · macOS · Windows</p>
+      <h1>Born from computer use.<br><span class="accent">Built for every agent.</span></h1>
+      <p class="subtitle">Agent infra</p>
+      <p class="lede">OpenSkydive gives your agent one call per intent. It runs the whole plan on your Mac,
+        checks each step locally and answers once. Your pointer and your front app never move.</p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg" data-mac-download hidden>Download for Mac</a>
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe" data-win-download hidden>Download for Windows</a>
+        <a class="btn" data-download-secondary href="https://github.com/Mars-CRM-Agent/OpenSkydive">View on GitHub</a>
+        <a class="btn btn-ghost" href="#start">Get started</a>
+      </div>
+      <p class="cta-note" data-mac-download hidden>macOS 14 or later · signed and notarized by Apple</p>
+      <p class="cta-note" data-win-download hidden>Windows 10 or 11 · installs for your user, no administrator needed</p>
+      <figure class="demo demo-hero showcase">
+        <div class="show-tabs" role="tablist" aria-label="Demos">
+          <button type="button" role="tab" id="show-tab-jianying" aria-controls="show-jianying" aria-selected="true">CapCut · five cursors</button>
+          <button type="button" role="tab" id="show-tab-excel" aria-controls="show-excel" aria-selected="false" tabindex="-1">Excel · five cursors</button>
+          <button type="button" role="tab" id="show-tab-notes" aria-controls="show-notes" aria-selected="false" tabindex="-1">Notes · drawing</button>
+        </div>
+        <div class="show-slide" id="show-jianying" role="tabpanel" aria-labelledby="show-tab-jianying">
+          <video src="assets/demo/demo-jianying-five-cursors-en.mp4" poster="assets/demo/demo-jianying-five-cursors-en.jpg"
+            autoplay muted playsinline preload="auto" width="1600" height="900"
+            aria-label="Five named cursors place clips on the CapCut timeline; the view pushes in on all five dragging clips at once, then pulls back"></video>
+          <p class="show-cap">Said to the command bar: “Use five mouse cursors to edit yesterday’s video in CapCut”. Five cursors (Voice, Music, SFX, Transitions, Accents) put the clips on the timeline; the close-up shows all five dragging at once, at real speed. A real Retina 2× recording; the first part is sped up.</p>
+        </div>
+        <div class="show-slide" id="show-excel" role="tabpanel" aria-labelledby="show-tab-excel" hidden>
+          <video src="assets/demo/demo-excel-five-cursors-en.mp4" poster="assets/demo/demo-excel-five-cursors-en.jpg"
+            muted playsinline preload="none" width="1600" height="852"
+            aria-label="Five cursors fill one Excel sheet at once with products, figures, highlights and icons, then a chart appears"></video>
+          <p class="show-cap">Five cursors fill one Excel sheet at the same time: Products, Figures, Highlights, Icons and Totals, then a chart. Five MCP clients, one cursor each. A real Retina 2× recording, sped up.</p>
+        </div>
+        <div class="show-slide" id="show-notes" role="tabpanel" aria-labelledby="show-tab-notes" hidden>
+          <video src="assets/demo/demo-notes-pelican.mp4" poster="assets/demo/demo-notes-pelican.jpg"
+            muted playsinline preload="none" width="720" height="582"
+            aria-label="The command bar takes a typed request, then OpenSkydive opens a note and draws a pelican riding a bicycle stroke by stroke"></video>
+          <p class="show-cap">Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</p>
+        </div>
+      </figure>
+    </section>
+
+    <section class="clients" aria-labelledby="clients-title">
+      <div class="wrap">
+        <p class="eyebrow" id="clients-title">Checked end to end with</p>
+        <div class="marquee">
+          <div class="marquee-track">
+            <ul><li><img src="assets/clients/claude-code.svg" alt="" width="36" height="36" decoding="async">Claude Code</li><li><img src="assets/clients/deepseek-harness.svg" alt="" width="36" height="36" decoding="async">DeepSeek Harness</li><li><img src="assets/clients/workbuddy.png" alt="" width="36" height="36" decoding="async">WorkBuddy</li><li><img src="assets/clients/doubao.png" alt="" width="36" height="36" decoding="async">豆包工作 · Doubao</li><li><img src="assets/clients/grok-bot.png" alt="" width="36" height="36" decoding="async">Grok Bot</li><li><img src="assets/clients/opencode.svg" alt="" width="36" height="36" decoding="async">OpenCode</li><li><img src="assets/clients/oh-my-pi.svg" alt="" width="36" height="36" decoding="async">Oh My Pi</li><li><img src="assets/clients/openclaw.svg" alt="" width="36" height="36" decoding="async">OpenClaw</li><li><img src="assets/clients/hermes-agent.png" alt="" width="36" height="36" decoding="async">Hermes Agent</li><li><img src="assets/clients/cindy.png" alt="" width="36" height="36" decoding="async">Cindy</li></ul>
+            <ul aria-hidden="true"><li><img src="assets/clients/claude-code.svg" alt="" width="36" height="36" decoding="async">Claude Code</li><li><img src="assets/clients/deepseek-harness.svg" alt="" width="36" height="36" decoding="async">DeepSeek Harness</li><li><img src="assets/clients/workbuddy.png" alt="" width="36" height="36" decoding="async">WorkBuddy</li><li><img src="assets/clients/doubao.png" alt="" width="36" height="36" decoding="async">豆包工作 · Doubao</li><li><img src="assets/clients/grok-bot.png" alt="" width="36" height="36" decoding="async">Grok Bot</li><li><img src="assets/clients/opencode.svg" alt="" width="36" height="36" decoding="async">OpenCode</li><li><img src="assets/clients/oh-my-pi.svg" alt="" width="36" height="36" decoding="async">Oh My Pi</li><li><img src="assets/clients/openclaw.svg" alt="" width="36" height="36" decoding="async">OpenClaw</li><li><img src="assets/clients/hermes-agent.png" alt="" width="36" height="36" decoding="async">Hermes Agent</li><li><img src="assets/clients/cindy.png" alt="" width="36" height="36" decoding="async">Cindy</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo" class="wrap split">
+      <div class="split-text">
+        <p class="eyebrow">Background mode</p>
+        <h2>It works behind your windows. You keep typing.</h2>
+        <p>The command bar gets “Use Calculator to work out 12 × 34 + 5, then 365 × 24”. Calculator
+          works through both sums behind the TextEdit window, and the typing in TextEdit never stops.</p>
+        <ul class="ticks">
+          <li>Captures one app window, not your whole screen.</li>
+          <li>Clicks and types through accessibility, straight to that app.</li>
+          <li>Brings an app to the front only when you ask for it.</li>
+        </ul>
+      </div>
+      <figure class="demo">
+        <video src="assets/demo/demo-background-calculator.mp4" poster="assets/demo/demo-background-calculator.jpg"
+          autoplay muted loop playsinline preload="metadata" width="880" height="524"
+          aria-label="Calculator works through both sums and ends at 8,760 while text keeps appearing in the TextEdit window in front"></video>
+        <figcaption>A real recording; the part before the run is sped up.</figcaption>
+      </figure>
+    </section>
+
+    <section id="how" class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2>One call, not one model turn per click.</h2>
+      <div class="cards">
+        <article>
+          <h3>One call per intent</h3>
+          <p>Two MCP tools, <code>observe</code> and <code>act</code>. One <code>act</code> carries a whole
+            plan: clicks, keys, typing, scrolling, dragging and waits.</p>
+        </article>
+        <article>
+          <h3>Local waits</h3>
+          <p>Each step is checked on your Mac with accessibility text, frame hashes or a small local
+            vision model. No round trip to the agent per click.</p>
+        </article>
+        <article>
+          <h3>Any vision model</h3>
+          <p>Local Qwen4, Ollama, LM Studio, vLLM or any OpenAI-compatible endpoint with image input.
+            With streaming, a target is used as soon as it arrives.</p>
+        </article>
+        <article>
+          <h3>Its own macOS kernel</h3>
+          <p>A small helper app with its own Accessibility and Screen Recording grants. No other
+            product's runtime, account or sign-in.</p>
+        </article>
+      </div>
+      <dl class="stats">
+        <div><dt>3 <span>vs 7</span></dt><dd>model turns on the same task</dd></div>
+        <div><dt>$0.17 <span>vs $0.43</span></dt><dd>cost per task, Claude headless</dd></div>
+        <div><dt>35/35</dt><dd>runs passed in the tool comparison</dd></div>
+      </dl>
+      <div class="charts">
+        <figure class="chart">
+          <h3>One call per intent vs a model turn per click</h3>
+          <p class="chart-sub">Headless Claude on the same pixel-only Calculator task, median of 4 runs each,
+            macOS, 2026-12-15. Shorter is better.</p>
+          <ul class="legend">
+            <li class="b-ours"><i></i>OpenSkydive</li>
+            <li class="b-gray"><i></i>Step-by-step computer use (screenshot, model, click)</li>
+          </ul>
+          <ul class="bars">
+            <li><span class="bars-label">Model turns</span>
+              <span class="bar b-ours" style="--p:0.429"><i></i>3 turns</span>
+              <span class="bar b-gray" style="--p:1"><i></i>7 turns</span>
+            </li>
+            <li><span class="bars-label">Task time</span>
+              <span class="bar b-ours" style="--p:0.856"><i></i>19.6 s</span>
+              <span class="bar b-gray" style="--p:1"><i></i>22.9 s</span>
+            </li>
+            <li><span class="bars-label">Cost per task</span>
+              <span class="bar b-ours" style="--p:0.395"><i></i>$0.17</span>
+              <span class="bar b-gray" style="--p:1"><i></i>$0.43</span>
+            </li>
+          </ul>
+        </figure>
+        <!-- tools-chart:begin (generated by bench/site.js) -->
+        <figure class="chart">
+          <h3>Same background tasks, three computer-use tools</h3>
+          <p class="chart-sub">Median wall time per task in milliseconds, 5 runs each, macOS 27 on M5 Ultra,
+            2026-12-16. An independent readback checked every result. Shorter is faster.</p>
+          <ul class="legend">
+            <li class="b-ours"><i></i>OpenSkydive</li>
+            <li class="b-gray"><i></i>ChatGPT app runtime</li>
+            <li class="b-light"><i></i>agent-desktop (20k+ ★)</li>
+          </ul>
+          <ul class="bars">
+            <li><span class="bars-label">Calculator: type a formula</span>
+              <span class="bar b-ours" style="--p:0.071"><i></i>423 ms</span>
+              <span class="bar b-gray" style="--p:0.086"><i></i>517 ms</span>
+              <span class="bar b-light" style="--p:0.328"><i></i>1970 ms</span>
+            </li>
+            <li><span class="bars-label">Calculator: click buttons</span>
+              <span class="bar b-ours" style="--p:0.023"><i></i>135 ms</span>
+              <span class="bar b-gray" style="--p:0.138"><i></i>827 ms</span>
+              <span class="bar b-light" style="--p:0.304"><i></i>1826 ms</span>
+            </li>
+            <li><span class="bars-label">TextEdit: type Chinese + emoji</span>
+              <span class="bar b-ours" style="--p:0.016"><i></i>97 ms</span>
+              <span class="bar b-gray" style="--p:0.161"><i></i>967 ms</span>
+              <span class="bar b-light" style="--p:0.034"><i></i>203 ms</span>
+            </li>
+            <li><span class="bars-label">System Settings: read a pane</span>
+              <span class="bar b-ours" style="--p:0.051"><i></i>306 ms</span>
+              <span class="bar b-gray" style="--p:0.124"><i></i>744 ms</span>
+              <span class="bar b-light" style="--p:0.052"><i></i>309 ms</span>
+            </li>
+            <li><span class="bars-label">Preview: zoom an image</span>
+              <span class="bar b-ours" style="--p:0.045"><i></i>267 ms</span>
+              <span class="bar b-gray" style="--p:0.168"><i></i>1008 ms</span>
+              <span class="bar b-light" style="--p:0.263"><i></i>1577 ms, 3 of 5 passed</span>
+            </li>
+            <li><span class="bars-label">Stocks: click a list item</span>
+              <span class="bar b-ours" style="--p:0.072"><i></i>434 ms</span>
+              <span class="bar b-gray" style="--p:0.15"><i></i>897 ms</span>
+              <span class="bar b-light" style="--p:0.203"><i></i>1215 ms</span>
+            </li>
+            <li><span class="bars-label">Finder: scroll a long list</span>
+              <span class="bar b-ours" style="--p:0.086"><i></i>513 ms</span>
+              <span class="bar b-gray" style="--p:0.985"><i></i>5909 ms, 4 of 5 passed</span>
+              <span class="bar b-light" style="--p:0.068"><i></i>407 ms</span>
+            </li>
+          </ul>
+          <table class="chart-table">
+            <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT runtime</th><th>agent-desktop (20k+ ★)</th></tr></thead>
+            <tbody>
+              <tr><th>Runs passed</th><td>35/35</td><td>34/35</td><td>33/35</td></tr>
+              <tr><th>Fastest of the 3</th><td>6 of 7</td><td>0</td><td>1 of 7</td></tr>
+              <tr><th>Extra event taps</th><td>up to 1</td><td>up to 3</td><td>0</td></tr>
+              <tr><th>Pointer moved / app brought to front</th><td>0 / 0</td><td>0 / 0</td><td>0 / 0</td></tr>
+            </tbody>
+          </table>
+        </figure>
+        <!-- tools-chart:end -->
+      </div>
+      <p class="note">Measured on macOS: model turns 2026-12-15, tool comparison 2026-12-16.
+        <a href="benchmarks.html">Method, raw results and how to rerun them</a>.</p>
+    </section>
+
+    <section id="start" class="wrap">
+      <p class="eyebrow">Get started</p>
+      <h2>Install, then connect your agent.</h2>
+      <p class="muted">On a Mac, <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg">download OpenSkydive</a>, drag it to Applications and open it: the app runs the service and walks you through the two permissions. On Windows 10 or 11, <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe">download the installer</a> and run it: it installs for your user, no administrator needed, and starts the service itself. Or run it from source:</p>
+      <pre><code><span class="c"># install and start the service</span>
+git clone https://github.com/Mars-CRM-Agent/OpenSkydive.git && cd OpenSkydive && npm install
+node bin/openskydive.js doctor
+node bin/openskydive.js serve        <span class="c"># http://127.0.0.1:18790/mcp</span>
+
+<span class="c"># connect Claude Code (any MCP client works the same way)</span>
+claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></pre>
+      <p class="muted">Codex CLI, Grok CLI, Antigravity and any other MCP client connect over HTTP or stdio.
+        <a href="https://github.com/Mars-CRM-Agent/OpenSkydive#connect-an-agent">Configuration for each client</a>.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+      connected to OpenAI or any client named on this page; their names identify compatible software only.</p>
+  </footer>
+  <script src="theme.js"></script>
+  <script src="support.js"></script>
+  <script src="nav.js"></script>
+  <script src="download.js"></script>
+  <script src="showcase.js"></script>
+</body>
+</html>

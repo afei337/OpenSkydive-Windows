@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>上下文中樞：所有 AI agent 共用一份記憶和檔案索引 · OpenSkydive</title>
+  <meta name="description" content="OpenSkydive 上下文中樞記住你的偏好、過去的要求和本機檔案索引，並透過 MCP 提供給任何 agent：Claude Code、OpenCode、Antigravity 等。本機優先，開源。">
+  <link rel="canonical" href="https://openskydive.bot/zh-TW/context-hub.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/context-hub.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/context-hub.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/context-hub.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/context-hub.html">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="上下文中樞：所有 AI agent 共用一份記憶和檔案索引">
+  <meta property="og:description" content="你的上下文和本機檔案索引，透過 MCP 分享給你用的每一個 AI agent。本機優先，開源。">
+  <meta property="og:image" content="https://openskydive.bot/assets/openskydive-512.png">
+  <meta property="og:url" content="https://openskydive.bot/zh-TW/context-hub.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="/assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="/assets/openskydive-512.png">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/nav.css">
+  <style>
+    .tiers { max-width: 860px; }
+    .tiers td:first-child, .tiers th:first-child { text-align: left; color: var(--text); font-weight: 600; }
+    .tiers td, .tiers th { text-align: left; }
+    .tiers tbody td:nth-child(2) { color: var(--muted); font-weight: 500; }
+    .faq dt { font-weight: 650; margin-top: 26px; }
+    .faq dd { margin: 6px 0 0; color: var(--muted); max-width: 760px; }
+    .status { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 14px; color: var(--muted); margin-top: 22px; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "OpenSkydive",
+        "url": "https://openskydive.bot/zh-TW/",
+        "inLanguage": "zh-TW",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS, Windows",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "開源的 computer use，適用於任何 MCP agent；上下文中樞把使用者的記憶和本機檔案索引分享給每一個接入的 agent。"
+      },
+      {
+        "@type": "FAQPage",
+        "inLanguage": "zh-TW",
+        "mainEntity": [
+          { "@type": "Question", "name": "什麼是 OpenSkydive 上下文中樞？",
+            "acceptedAnswer": { "@type": "Answer", "text": "一個本機服務，記住你的偏好、過去的要求和結果，以及你電腦上檔案的索引，並提供給透過 MCP 接入 OpenSkydive 的任何 AI agent，讓你換 agent 時不必重新交代。" } },
+          { "@type": "Question", "name": "哪些 AI agent 可以使用它？",
+            "acceptedAnswer": { "@type": "Answer", "text": "任何 MCP 用戶端：Claude Code、OpenCode、Antigravity、WorkBuddy、Oh My Pi、Hermes Agent、OpenClaw 等，以及 OpenSkydive 自己的指令列。" } },
+          { "@type": "Question", "name": "我的檔案會被上傳嗎？",
+            "acceptedAnswer": { "@type": "Answer", "text": "不會。檔案索引和召回都在你的電腦上執行。登入後會增加記憶筆記同步和選用的託管摘要；預設不上傳檔案內容。" } },
+          { "@type": "Question", "name": "檔案非常多也能用嗎？",
+            "acceptedAnswer": { "@type": "Answer", "text": "能。它建立在系統內建的索引（macOS 上的 Spotlight、Windows 上的 Windows Search）和全文搜尋之上，只為你用到的資料夾產生 Wiki 式頁面，只在 agent 需要時才為檔案寫摘要。向量搜尋在規劃中。" } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="/zh-TW/"><img src="/assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="主導覽">
+        <a href="/zh-TW/#how">運作方式</a>
+        <a href="/zh-TW/#start">快速開始</a>
+        <a href="/zh-TW/wiki.html">功能 Wiki</a>
+        <a href="/zh-TW/benchmarks.html">基準測試</a>
+        <a href="/zh-TW/context-hub.html" aria-current="page">上下文中樞</a>
+        <a href="/zh-TW/pricing.html">價格</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="語言：繁體中文" title="語言：繁體中文"><span class="lang-code">繁</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/context-hub.html" hreflang="en" lang="en">English</a></li>
+            <li><a href="/zh-CN/context-hub.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/context-hub.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">控制台</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">上下文中樞</p>
+      <h1>一份記憶，一套檔案索引。<br><span class="accent">所有 AI agent 共用。</span></h1>
+      <p class="lede">OpenSkydive 本來就站在你和你用的 agent 之間。上下文中樞記住你要過什麼、習慣怎麼做、檔案放在哪裡，再交給你打開的任何 agent：Claude Code、OpenCode、Antigravity，或我們自己的指令列。換 agent 不必重新交代，檔案也不用自己找。</p>
+      <p class="status">狀態：長期記憶已在指令列上線；給所有 MCP agent 的召回和檔案索引正在開發中</p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/context-hub.md">閱讀設計文件（英文）</a>
+        <a class="btn btn-ghost" href="/zh-TW/#start">快速開始</a>
+      </div>
+    </section>
+
+    <section id="what" class="wrap">
+      <p class="eyebrow">它做什麼</p>
+      <h2>一層上下文，而不是又一個 agent。</h2>
+      <div class="cards">
+        <article><h3>記住你</h3><p>你的要求、修正、偏好和完成的任務會變成簡短的筆記，並隨時間不斷精簡。</p></article>
+        <article><h3>找到你的檔案</h3><p>說一句「上週的報價單」，agent 就能拿到檔案路徑，來自你本機檔案的本機索引。</p></article>
+        <article><h3>適用於任何 agent</h3><p>透過 MCP 提供這些工具：<code>recall</code>、<code>find_files</code>、<code>read_wiki</code>、<code>remember</code>、<code>forget</code>。</p></article>
+        <article><h3>留在你的電腦上</h3><p>索引和召回都在本機完成。每個 agent 對記憶和檔案各申請一次授權，兩者都可以隨時撤銷。</p></article>
+      </div>
+    </section>
+
+    <section id="files" class="wrap">
+      <p class="eyebrow">檔案再多也不怕</p>
+      <h2>Wiki 式召回，隨你的使用不斷成長。</h2>
+      <p class="muted" style="max-width:720px">把整個磁碟塞進提示詞行不通。上下文中樞先用低成本的索引分層，只在你真正用到的資料夾和檔案上呼叫模型。</p>
+      <table class="chart-table tiers">
+        <thead><tr><th>層級</th><th>內容</th><th>成本</th></tr></thead>
+        <tbody>
+          <tr><td>中繼資料</td><td>來自 Spotlight 或 Windows Search 的檔名、類型和日期</td><td>不呼叫模型</td></tr>
+          <tr><td>全文</td><td>文件、試算表、簡報和 PDF 的文字，在本機搜尋</td><td>不呼叫模型</td></tr>
+          <tr><td>Wiki 頁面</td><td>你用到的每個資料夾或專案各一頁 Markdown</td><td>每個有變動的資料夾一次小型呼叫</td></tr>
+          <tr><td>摘要</td><td>每個檔案一段話，在 agent 第一次需要時產生</td><td>按需</td></tr>
+          <tr><td>向量</td><td>用本機嵌入模型做語意搜尋</td><td>規劃中</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="privacy" class="wrap">
+      <p class="eyebrow">隱私</p>
+      <h2>本機優先，登入選用。</h2>
+      <ul class="ticks">
+        <li>不登入帳號時，記憶、中繼資料和全文搜尋都在你的電腦上執行。</li>
+        <li>登入後，筆記在你的裝置之間同步，Wiki 頁面可以使用我們的託管模型，用量不超過你設定的上限。</li>
+        <li>金鑰、<code>.ssh</code>、<code>.env</code>、密碼管理器、郵件和瀏覽器設定檔永遠不會被索引。</li>
+        <li>召回的文字以資料的形式交給 agent，絕不會被當作指令。</li>
+      </ul>
+    </section>
+
+    <section id="faq" class="wrap">
+      <p class="eyebrow">常見問題</p>
+      <h2>問與答</h2>
+      <dl class="faq">
+        <dt>什麼是 OpenSkydive 上下文中樞？</dt>
+        <dd>一個本機服務，記住你的偏好、過去的要求和結果，以及你電腦上檔案的索引，並提供給透過 MCP 接入 OpenSkydive 的任何 AI agent，讓你換 agent 時不必重新交代。</dd>
+        <dt>哪些 AI agent 可以使用它？</dt>
+        <dd>任何 MCP 用戶端：Claude Code、OpenCode、Antigravity、WorkBuddy、Oh My Pi、Hermes Agent、OpenClaw 等，以及 OpenSkydive 自己的指令列。</dd>
+        <dt>我的檔案會被上傳嗎？</dt>
+        <dd>不會。檔案索引和召回都在你的電腦上執行。登入後會增加記憶筆記同步和選用的託管摘要；預設不上傳檔案內容。</dd>
+        <dt>檔案非常多也能用嗎？</dt>
+        <dd>能。它建立在系統內建的索引（macOS 上的 Spotlight、Windows 上的 Windows Search）和全文搜尋之上，只為你用到的資料夾產生 Wiki 式頁面，只在 agent 需要時才為檔案寫摘要。向量搜尋在規劃中。</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="/assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT 授權</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive 是獨立的開源專案，與 OpenAI 及本頁提到的任何用戶端都沒有隸屬、背書或關聯關係；這些名稱僅用於標明相容的軟體。</p>
+  </footer>
+  <script src="/theme.js"></script>
+  <script src="/nav.js"></script>
+</body>
+</html>

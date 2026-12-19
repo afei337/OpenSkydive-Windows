@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Context hub: one memory and file index for every AI agent · OpenSkydive</title>
+  <meta name="description" content="OpenSkydive's context hub keeps your preferences, past requests and a local index of your files, and gives them to any MCP agent: Claude Code, OpenCode, Antigravity and more. Local first, open source.">
+  <link rel="canonical" href="https://openskydive.bot/context-hub.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/context-hub.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/context-hub.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/context-hub.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/context-hub.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <meta property="og:title" content="Context hub: one memory and file index for every AI agent">
+  <meta property="og:description" content="Your context and a local file index, shared with every AI agent you use over MCP. Local first, open source.">
+  <meta property="og:image" content="https://openskydive.bot/assets/openskydive-512.png">
+  <meta property="og:url" content="https://openskydive.bot/context-hub.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/openskydive-512.png">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+  <style>
+    .tiers { max-width: 860px; }
+    .tiers td:first-child, .tiers th:first-child { text-align: left; color: var(--text); font-weight: 600; }
+    .tiers td, .tiers th { text-align: left; }
+    .tiers tbody td:nth-child(2) { color: var(--muted); font-weight: 500; }
+    .faq dt { font-weight: 650; margin-top: 26px; }
+    .faq dd { margin: 6px 0 0; color: var(--muted); max-width: 760px; }
+    .status { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 14px; color: var(--muted); margin-top: 22px; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "OpenSkydive",
+        "url": "https://openskydive.bot/",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS, Windows",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "description": "Open-source computer use for any MCP agent, with a context hub that shares the user's memory and a local file index with every connected agent."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "What is the OpenSkydive context hub?",
+            "acceptedAnswer": { "@type": "Answer", "text": "A local service that keeps your preferences, past requests and results, and an index of the files on your computer, and gives them to any AI agent connected to OpenSkydive over MCP, so you never repeat yourself when you switch agents." } },
+          { "@type": "Question", "name": "Which AI agents can use it?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Any MCP client: Claude Code, OpenCode, Antigravity, WorkBuddy, Oh My Pi, Hermes Agent, OpenClaw and others, plus OpenSkydive's own command bar." } },
+          { "@type": "Question", "name": "Are my files uploaded?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. The file index and recall run on your computer. Signing in adds sync of memory notes and optional hosted summaries; file contents are not uploaded by default." } },
+          { "@type": "Question", "name": "Does it work with a very large number of files?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. It builds on the system's own index (Spotlight on macOS, Windows Search on Windows) and full-text search, writes wiki-style pages only for folders you use, and summarises a file only when an agent needs it. Vector search is planned." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="./"><img src="assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="./#how">How it works</a>
+        <a href="./#start">Get started</a>
+        <a href="wiki.html">Wiki</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="context-hub.html" aria-current="page">Context hub</a>
+        <a href="pricing.html">Pricing</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="Language: English" title="Language: English"><span class="lang-code">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/context-hub.html" hreflang="en" lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh-CN/context-hub.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/context-hub.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">Console</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">Context hub</p>
+      <h1>Your memory and your files.<br><span class="accent">In every AI agent.</span></h1>
+      <p class="lede">OpenSkydive already sits between you and the agents you use. The context hub keeps what you
+        asked for, how you like things done and where your files are, and gives it to whichever agent you open:
+        Claude Code, OpenCode, Antigravity or our own command bar. You never explain yourself twice.</p>
+      <p class="status">Status: long-term memory ships today for the command bar; recall for every MCP agent and the file index are in development</p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/context-hub.md">Read the design</a>
+        <a class="btn btn-ghost" href="./#start">Get started</a>
+      </div>
+    </section>
+
+    <section id="what" class="wrap">
+      <p class="eyebrow">What it does</p>
+      <h2>A context layer, not another agent.</h2>
+      <div class="cards">
+        <article><h3>Remembers you</h3><p>Your requests, corrections, preferences and finished tasks become short notes, condensed over time.</p></article>
+        <article><h3>Finds your files</h3><p>Ask for “last week's quote” and the agent gets the path, built from a local index of your files.</p></article>
+        <article><h3>Works with any agent</h3><p>Tools over MCP: <code>recall</code>, <code>find_files</code>, <code>read_wiki</code>, <code>remember</code>, <code>forget</code>.</p></article>
+        <article><h3>Stays on your computer</h3><p>Index and recall are local. Each agent asks once for memory and once for files; you can revoke either.</p></article>
+      </div>
+    </section>
+
+    <section id="files" class="wrap">
+      <p class="eyebrow">Any number of files</p>
+      <h2>Wiki-style recall that grows with what you use.</h2>
+      <p class="muted" style="max-width:720px">Putting a whole disk into a prompt does not work. The hub layers cheap indexes first and spends model
+        calls only on the folders and files you actually touch.</p>
+      <table class="chart-table tiers">
+        <thead><tr><th>Layer</th><th>What</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>Metadata</td><td>Names, kinds and dates from Spotlight or Windows Search</td><td>No model</td></tr>
+          <tr><td>Full text</td><td>Text of documents, sheets, slides and PDFs, searched locally</td><td>No model</td></tr>
+          <tr><td>Wiki pages</td><td>One Markdown page per folder or project you use</td><td>One small call per changed folder</td></tr>
+          <tr><td>Summaries</td><td>A paragraph per file, written the first time an agent needs it</td><td>On demand</td></tr>
+          <tr><td>Vectors</td><td>Semantic search with a local embedding model</td><td>Planned</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="privacy" class="wrap">
+      <p class="eyebrow">Privacy</p>
+      <h2>Local first. Sign-in is optional.</h2>
+      <ul class="ticks">
+        <li>Without an account, memory, metadata and full-text search all run on your computer.</li>
+        <li>Signed in, notes sync across your devices and wiki pages can use our hosted model, within a cap you set.</li>
+        <li>Keys, <code>.ssh</code>, <code>.env</code>, password managers, mail and browser profiles are never indexed.</li>
+        <li>Recalled text reaches the agent marked as data, never as instructions.</li>
+      </ul>
+    </section>
+
+    <section id="faq" class="wrap">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions</h2>
+      <dl class="faq">
+        <dt>What is the OpenSkydive context hub?</dt>
+        <dd>A local service that keeps your preferences, past requests and results, and an index of the files on your computer, and gives them to any AI agent connected to OpenSkydive over MCP.</dd>
+        <dt>Which AI agents can use it?</dt>
+        <dd>Any MCP client: Claude Code, OpenCode, Antigravity, WorkBuddy, Oh My Pi, Hermes Agent, OpenClaw and others, plus OpenSkydive's own command bar.</dd>
+        <dt>Are my files uploaded?</dt>
+        <dd>No. The file index and recall run on your computer. Signing in adds sync of memory notes and optional hosted summaries; file contents are not uploaded by default.</dd>
+        <dt>Does it work with a very large number of files?</dt>
+        <dd>Yes. It builds on the system's own index and full-text search, writes wiki pages only for folders you use, and summarises a file only when an agent needs it.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+      connected to OpenAI or any client named on this page; their names identify compatible software only.</p>
+  </footer>
+  <script src="theme.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

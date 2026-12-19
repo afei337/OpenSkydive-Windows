@@ -1,0 +1,29 @@
+name: Benchmark result
+description: Share a run of `npm run bench` (any tool, including results where OpenSkydive loses)
+title: "bench: <tool(s)> on <Mac model>, macOS <version>"
+labels: ["benchmark"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for rerunning the benchmark. Method: docs/benchmarks.md. Please paste your `scoreboard.json`
+        (it holds no paths or app names; check before posting).
+  - type: input
+    id: command
+    attributes:
+      label: Command you ran
+      placeholder: npm run bench -- --results ~/openskydive-bench
+    validations:
+      required: true
+  - type: textarea
+    id: scoreboard
+    attributes:
+      label: scoreboard.json
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything unusual
+      description: Other apps running, a tool you added as a backend, a task that failed and why.

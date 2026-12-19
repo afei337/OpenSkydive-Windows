@@ -18,7 +18,8 @@ cargo build --release # target\release\openskydive-native.exe
 The service starts the helper itself (detached, hidden). By hand: run the exe in your desktop
 session; it listens on `\\.\pipe\openskydive-native-<user name>` (`OPENSKYDIVE_NATIVE_SOCK`
 overrides the path), keeps one instance per session and logs to
-`%LOCALAPPDATA%\OpenSkydive\native.log`.
+`%LOCALAPPDATA%\OpenSkydive\native.log`. Requests on one connection run at once on a pool of worker threads
+(docs/windows-executor.md, "Overlapping requests"); `OPENSKYDIVE_NATIVE_TRACE=1` logs each op's start and end.
 
 A helper started from a remote shell has no desktop: `health`, `ping` and `reset` answer, every
 other op answers `permission: no-desktop`.
@@ -54,8 +55,14 @@ foreground window and focused control and replies `focusTaken: true`.
 
 ## Known limits
 
-- Windows 11 Notepad restored from minimized without activation does not paint its document
-  until it is activated: the frame shows the window with an empty editor.
+- Windows 11 Notepad started minimized shows an empty editor after a restore without
+  activation, and takes the foreground on any restore. The helper restores Notepad for real
+  (`SC_RESTORE`), gives the previous foreground and focused control back and replies
+  `focusTaken: true`. A previous foreground of an elevated app cannot be given back from
+  normal integrity (`SetForegroundWindow` and `SwitchToThisWindow` both have no effect).
+- A UWP app's `Windows.UI.Core.CoreWindow` is not always a child of its frame (Calculator's
+  can be a cloaked top-level window); the helper then pairs frame and CoreWindow by title and
+  client size.
 - Windows OCR is weaker than Apple Vision on small Chinese UI text; large text and Latin text read
   well.
 - A target at higher integrity (an elevated app) answers `permission: elevated (<image>)` for

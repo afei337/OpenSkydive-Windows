@@ -68,7 +68,11 @@ function run(argv) {
       : own.sort((a, b) => b.kCGWindowBounds.Width * b.kCGWindowBounds.Height - a.kCGWindowBounds.Width * a.kCGWindowBounds.Height)[0];
     if (!mine) return 'null';
     const b = mine.kCGWindowBounds; const cx = b.X + b.Width / 2, cy = b.Y + b.Height / 2;
-    const above = list.slice(0, list.indexOf(mine)).filter((w) => !pids.includes(w.kCGWindowOwnerPID)).some((w) => {
+    // A window that covers a whole display exactly is an overlay (another tool's click-through layer), not a cover.
+    const S = $.NSScreen.screens; const H0 = S.objectAtIndex(0).frame.size.height; const scr = [];
+    for (let i = 0; i < S.count; i++) { const r = S.objectAtIndex(i).frame; scr.push([r.origin.x, H0 - r.origin.y - r.size.height, r.size.width, r.size.height]); }
+    const overlay = (w) => { const o = w.kCGWindowBounds; return scr.some((r) => [o.X, o.Y, o.Width, o.Height].every((v, k) => Math.abs(v - r[k]) < 1)); };
+    const above = list.slice(0, list.indexOf(mine)).filter((w) => !pids.includes(w.kCGWindowOwnerPID) && !overlay(w)).some((w) => {
       const o = w.kCGWindowBounds; return cx >= o.X && cx < o.X + o.Width && cy >= o.Y && cy < o.Y + o.Height;
     });
     return JSON.stringify({ x: b.X, y: b.Y, width: b.Width, height: b.Height, top: !above, pid: mine.kCGWindowOwnerPID, id: mine.kCGWindowNumber });
@@ -231,12 +235,12 @@ export async function drawFront(app, pixelLines, { size, window, signal } = {}) 
 }
 
 const MAX_REGAINS = 3;
-const sameFrame = (a, b) => ["x", "y", "width", "height"].every((k) => Math.abs(a[k] - b[k]) < 1);
+export const sameFrame = (a, b) => ["x", "y", "width", "height"].every((k) => Math.abs(a[k] - b[k]) < 1);
 // A screenshot of a window keeps its aspect ratio (scale only); another window's frame does not.
 export const sameShape = (size, frame) => Math.abs(size.width / size.height - frame.width / frame.height) <= 0.02 * (frame.width / frame.height);
 
 // Raise and activate the app, then wait for its window to settle on top; the frame or null.
-async function bringUp(app, id) {
+export async function bringUp(app, id) {
   await jxa("lift", app, String(id || ""));
   await open(app);
   if ((await jxa("wait", app)) !== "true") throw new Error(`${app} did not come to the front`);
@@ -244,7 +248,7 @@ async function bringUp(app, id) {
 }
 
 // The app is still the front app and its window is still on top where it was.
-async function stillUp(app, frame, id) {
+export async function stillUp(app, frame, id) {
   const f = JSON.parse(await jxa("front"));
   const want = app.toLowerCase();
   if ((f.bundle || "").toLowerCase() !== want && (f.name || "").toLowerCase() !== want) return false;
@@ -254,9 +258,14 @@ async function stillUp(app, frame, id) {
 
 // The app in front before drawing comes back. `activateWithOptions` keeps its windows as they
 // were; `open` (a reopen event) is the fallback, never for our own app, which reopens its settings.
-async function restore(was) {
+export async function restore(was) {
   if (!was?.pid) return;
   await jxa("raise", String(was.pid)).catch(() => {});
   const back = await jxa("wait", was.bundle || was.name).catch(() => "false");
   if (back !== "true" && was.bundle && was.bundle !== OWN_BUNDLE) await open(was.bundle).catch(() => {});
 }
+
+// For front-input.js: the front app ({pid, bundle, name}), the pointer, and moving it back.
+export const frontApp = async () => JSON.parse(await jxa("front"));
+export const pointerAt = async () => JSON.parse(await jxa("point"));
+export const movePointer = (p) => jxa("move", JSON.stringify(p));

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://openskydive.bot/</loc><lastmod>2026-12-16</lastmod><priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-CN/</loc><lastmod>2026-12-16</lastmod><priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-TW/</loc><lastmod>2026-12-16</lastmod><priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/context-hub.html</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/context-hub.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-CN/context-hub.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/context-hub.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-TW/context-hub.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/context-hub.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/context-hub.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/benchmarks.html</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-CN/benchmarks.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-TW/benchmarks.html</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/pricing.html</loc><lastmod>2026-12-17</lastmod><priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/pricing.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-CN/pricing.html</loc><lastmod>2026-12-17</lastmod><priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/pricing.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-TW/pricing.html</loc><lastmod>2026-12-17</lastmod><priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/pricing.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/pricing.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/wiki.html</loc><lastmod>2026-12-17</lastmod><priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/wiki.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-CN/wiki.html</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/wiki.html"/>
+  </url>
+  <url>
+    <loc>https://openskydive.bot/zh-TW/wiki.html</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://openskydive.bot/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/wiki.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://openskydive.bot/wiki.html"/>
+  </url>
+  <url><loc>https://openskydive.bot/llms.txt</loc><lastmod>2026-12-17</lastmod><priority>0.3</priority></url>
+</urlset>

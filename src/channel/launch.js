@@ -16,10 +16,11 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { platform } from "../platform/index.js";
 import { loadConfig } from "../config.js";
+import { systemPrompt } from "./instructions.js";
 
 const BIN = resolve(fileURLToPath(new URL("../../bin/openskydive.js", import.meta.url)));
 export const SERVER = "openskydive";
-export const ALLOWED = ["observe", "act", "open_app", "open_settings", "reply"].map((t) => `mcp__${SERVER}__${t}`);
+export const ALLOWED = ["observe", "act", "act_together", "open_app", "open_settings", "resize_bar", "change_settings", "reply"].map((t) => `mcp__${SERVER}__${t}`);
 
 // The value of --<flag> in extra (as "--flag v" or "--flag=v"), or "".
 export function extractFlag(extra = [], flag) {
@@ -45,7 +46,7 @@ export function configuredClaudeEffort(env = process.env) {
   try { return String(loadConfig(env).agent?.claudeEffort ?? "low").trim(); } catch { return "low"; }
 }
 
-export const SYSTEM_PROMPT = "You are the OpenSkydive command-bar decider on the user's Mac. The openskydive server's instructions say how to work, and its tools are the only ones you have. Act at once: no preamble and no plan written out; keep text to the final reply. Tasks arrive as <channel> messages, and the tools may connect a few seconds after start: until a task arrives, answer in one short line, and never write a tool call as text.";
+export const SYSTEM_PROMPT = systemPrompt();
 
 export function configuredFull(env = process.env) {
   if (env.OPENSKYDIVE_CLAUDE_FULL) return env.OPENSKYDIVE_CLAUDE_FULL !== "0";

@@ -10,6 +10,7 @@ const LEGACY_KEYS = "D:\\Codex\\tmp\\wechat-verified-keys.private.json";
 const DATABASES = [
   { name: "contact.db", dir: "contact" },
   { name: "session.db", dir: "session" },
+  { name: "hardlink.db", dir: "hardlink" },
 ];
 
 function findDataRoots() {

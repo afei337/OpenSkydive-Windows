@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { toolsFor, toPlan, wantsSettings } from "../src/agent/tools.js";
 import { CHANNEL_TOOLS } from "../src/agent/channel.js";
-import { darwin, win32 } from "../src/platform/index.js";
+import { darwin } from "../src/platform/index.js";
+import { win32Platform } from "../src/platform/win32.js";
 
 const user = (content) => [{ role: "user", content }];
 const names = (tools) => tools.map((t) => t.function.name);
@@ -37,6 +38,7 @@ test("on macOS open_settings sends openskydive://settings to the OpenSkydive app
   await assert.rejects(open((_c, _a, _o, cb) => cb(new Error("boom"))), /could not open OpenSkydive Settings/);
 });
 
-test("Windows says the settings window is macOS-only", async () => {
-  await assert.rejects(win32.openSettings(), /only in the macOS app/);
+test("Windows opens Settings through the app's openskydive:// handler, and says when the app is missing", async () => {
+  const noApp = win32Platform({ env: {}, home: "C:\\Users\\u", user: "u", runSync: () => { throw new Error("no key"); } });
+  await assert.rejects(noApp.openSettings(), /could not open OpenSkydive Settings: the OpenSkydive app for Windows is not installed/);
 });

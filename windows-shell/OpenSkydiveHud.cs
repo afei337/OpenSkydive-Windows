@@ -27,6 +27,8 @@ namespace OpenSkydiveHud
         public string HudReasoning { get; set; }
         public string FeedbackWebhook { get; set; }
         public bool HudBackgroundMode { get; set; }
+        public bool HudMultiCursor { get; set; }
+        public string VoiceModel { get; set; }
 
         public ShellConfig()
         {
@@ -39,6 +41,8 @@ namespace OpenSkydiveHud
             HudReasoning = "refined";
             FeedbackWebhook = "";
             HudBackgroundMode = false;
+            HudMultiCursor = true;
+            VoiceModel = "auto";
         }
 
         public static string ConfigDir
@@ -54,7 +58,8 @@ namespace OpenSkydiveHud
                 if (File.Exists(file))
                 {
                     JavaScriptSerializer ser = new JavaScriptSerializer();
-                    ShellConfig cfg = ser.Deserialize<ShellConfig>(File.ReadAllText(file, Encoding.UTF8));
+                    string raw = File.ReadAllText(file, Encoding.UTF8);
+                    ShellConfig cfg = ser.Deserialize<ShellConfig>(raw);
                     if (cfg != null)
                     {
                         if (string.IsNullOrWhiteSpace(cfg.CommandHotkey)) cfg.CommandHotkey = "Ctrl+Space";
@@ -65,6 +70,8 @@ namespace OpenSkydiveHud
                         if (string.IsNullOrWhiteSpace(cfg.HudTheme)) cfg.HudTheme = "light";
                         if (string.IsNullOrWhiteSpace(cfg.HudReasoning)) cfg.HudReasoning = "refined";
                         if (cfg.FeedbackWebhook == null) cfg.FeedbackWebhook = "";
+                        if (raw.IndexOf("\"HudMultiCursor\"", StringComparison.Ordinal) < 0) cfg.HudMultiCursor = true;
+                        if (string.IsNullOrWhiteSpace(cfg.VoiceModel)) cfg.VoiceModel = "auto";
                         return cfg;
                     }
                 }
@@ -145,6 +152,13 @@ namespace OpenSkydiveHud
         private volatile bool whisperCancelled;
         private string whisperError = "";
         private bool whisperGotText;
+        private string serviceUrl = MainForm.ApiBase;
+        private string voiceModelPref = "auto";
+        private VoiceMicCapture mic;
+        private LocalAsrClient localAsr;
+        private volatile bool localMode;
+        private volatile bool localGotText;
+        private string localCommitted = "";
 
         public bool Available { get; private set; }
         public string Status { get; private set; }
@@ -152,6 +166,9 @@ namespace OpenSkydiveHud
         public bool Listening { get { return listening; } }
         public event Action<string> TextRecognized;
         public event Action<string> StatusChanged;
+        public event Action<string> PreviewChanged;
+        public event Action<string> DictationCompleted;
+        public event Action<double> LevelChanged;
 
         public VoiceDictation()
         {
@@ -199,32 +216,86 @@ namespace OpenSkydiveHud
             }
         }
 
-        public void Configure(string scriptPath, string modelPath)
+        public void Configure(string scriptPath, string modelPath, string apiBase, string voiceModel)
         {
             whisperScript = scriptPath ?? "";
             whisperModel = modelPath ?? "";
+            if (!string.IsNullOrWhiteSpace(apiBase)) serviceUrl = apiBase.TrimEnd('/');
+            voiceModelPref = string.IsNullOrWhiteSpace(voiceModel) ? "auto" : voiceModel.Trim();
+            VoiceModelsApi.ServiceUrl = serviceUrl;
             if (File.Exists(whisperScript) && Directory.Exists(whisperModel))
             {
                 useWhisper = true;
                 Available = true;
                 RecognizerCulture = "zh-CN";
-                if (engine != null)
-                {
-                    try { engine.Dispose(); } catch { }
-                    engine = null;
-                }
                 Status = "可用 (Whisper small, zh-CN)";
             }
+            Thread t = new Thread(delegate()
+            {
+                try
+                {
+                    if (RefreshAvailable())
+                    {
+                        string err;
+                        VoiceModelInfo m = VoiceModelsApi.Pick(voiceModelPref, out err);
+                        if (m != null) VoiceModelsApi.Load(m.Id, out err);
+                    }
+                }
+                catch { }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        public bool RefreshAvailable()
+        {
+            string err;
+            VoiceModelInfo m = VoiceModelsApi.Pick(voiceModelPref, out err);
+            if (m != null)
+            {
+                Available = true;
+                RecognizerCulture = m.Name;
+                SetStatus("可用 (语音模型: " + m.Name + ")");
+                return true;
+            }
+            if (engine != null || useWhisper)
+            {
+                Available = true;
+                return true;
+            }
+            return Available;
         }
 
         public bool Start()
         {
-            if (!Available)
+            if (!Available && !RefreshAvailable())
             {
                 SetStatus(Status);
                 return false;
             }
+            // Upstream voice models (sherpa-onnx, run by the service) come first unless the user chose a legacy engine.
+            if (voiceModelPref != "sapi" && voiceModelPref != "whisper")
+            {
+                string err;
+                VoiceModelInfo m = VoiceModelsApi.Pick(voiceModelPref, out err);
+                if (m != null)
+                {
+                    if (StartLocal(m)) return true;
+                }
+            }
+            if (voiceModelPref == "sapi")
+            {
+                if (engine != null) return StartSapi();
+                if (useWhisper) return StartWhisper();
+            }
             if (useWhisper) return StartWhisper();
+            if (engine != null) return StartSapi();
+            SetStatus(Available ? Status : "语音听写不可用: " + Status);
+            return false;
+        }
+
+        private bool StartSapi()
+        {
             if (engine == null)
             {
                 SetStatus(Status);
@@ -244,6 +315,88 @@ namespace OpenSkydiveHud
                 SetStatus(Status);
                 return false;
             }
+        }
+
+        private bool StartLocal(VoiceModelInfo m)
+        {
+            StopLocal(null, true);
+            localGotText = false;
+            localCommitted = "";
+            VoiceMicCapture capture = new VoiceMicCapture();
+            LocalAsrClient asr = new LocalAsrClient(serviceUrl, m.Id,
+                delegate(string partial)
+                {
+                    if (!string.IsNullOrWhiteSpace(partial)) SetStatus("正在听写… " + partial);
+                    string combined = (localCommitted + " " + (partial ?? "")).Trim();
+                    if (PreviewChanged != null) PreviewChanged(combined);
+                },
+                delegate(string text)
+                {
+                    if (string.IsNullOrWhiteSpace(text)) return;
+                    localGotText = true;
+                    localCommitted = (localCommitted + " " + text.Trim()).Trim();
+                    if (PreviewChanged != null) PreviewChanged(localCommitted);
+                },
+                delegate { FinishLocal(false, null); },
+                delegate(string msg) { FinishLocal(true, msg); });
+            string err = capture.Start(delegate(byte[] pcm)
+            {
+                LocalAsrClient a = localAsr;
+                if (a != null) a.AppendPcm(pcm);
+            }, delegate(double level)
+            {
+                if (LevelChanged != null) LevelChanged(level);
+            }, null);
+            if (!string.IsNullOrEmpty(err))
+            {
+                try { capture.Dispose(); } catch { }
+                try { asr.Cancel(); asr.Dispose(); } catch { }
+                SetStatus(err);
+                return false;
+            }
+            mic = capture;
+            localAsr = asr;
+            localMode = true;
+            listening = true;
+            RecognizerCulture = m.Name;
+            if (PreviewChanged != null) PreviewChanged("");
+            SetStatus("正在听写… (" + m.Name + ")");
+            return true;
+        }
+
+        private void FinishLocal(bool failed, string error)
+        {
+            if (!localMode && mic == null && localAsr == null) return;
+            localMode = false;
+            listening = false;
+            VoiceMicCapture capture = mic;
+            LocalAsrClient asr = localAsr;
+            mic = null;
+            localAsr = null;
+            string committed = localCommitted ?? "";
+            localCommitted = "";
+            if (capture != null) { try { capture.Stop(); capture.Dispose(); } catch { } }
+            if (asr != null) { try { asr.Cancel(); asr.Dispose(); } catch { } }
+            if (failed) SetStatus("语音识别失败: " + (error ?? "未知错误"));
+            else if (!localGotText) SetStatus("没有听清，请重试");
+            else SetStatus("听写完成");
+            if (DictationCompleted != null) DictationCompleted(committed);
+        }
+
+        private void StopLocal(string reason, bool quiet)
+        {
+            localMode = false;
+            listening = false;
+            VoiceMicCapture capture = mic;
+            LocalAsrClient asr = localAsr;
+            mic = null;
+            localAsr = null;
+            string committed = localCommitted ?? "";
+            localCommitted = "";
+            if (capture != null) { try { capture.Stop(); capture.Dispose(); } catch { } }
+            if (asr != null) { try { asr.Cancel(); asr.Dispose(); } catch { } }
+            if (!quiet) SetStatus("听写已停止");
+            if (DictationCompleted != null) DictationCompleted(committed);
         }
 
         private bool StartWhisper()
@@ -321,6 +474,19 @@ namespace OpenSkydiveHud
 
         public void Stop()
         {
+            if (localMode)
+            {
+                VoiceMicCapture capture = mic;
+                LocalAsrClient asr = localAsr;
+                if (capture != null) { try { capture.Stop(); } catch { } }
+                if (asr != null) { try { asr.Finish(); } catch { } }
+                listening = false;
+                SetStatus("正在结束听写…");
+                Thread guard = new Thread(delegate() { Thread.Sleep(5000); FinishLocal(false, null); });
+                guard.IsBackground = true;
+                guard.Start();
+                return;
+            }
             if (useWhisper)
             {
                 whisperCancelled = true;
@@ -349,6 +515,7 @@ namespace OpenSkydiveHud
 
         public void Dispose()
         {
+            StopLocal(null, true);
             if (whisperProcess != null)
             {
                 whisperCancelled = true;
@@ -368,6 +535,7 @@ namespace OpenSkydiveHud
     {
         public static bool StartInSettings;
         public static int InitialSettingsTab;
+        public static bool ShowHudAtStart;
 
         [DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();
@@ -380,6 +548,7 @@ namespace OpenSkydiveHud
             foreach (string a in Environment.GetCommandLineArgs())
             {
                 if (a == "--settings") wantSettings = true;
+                else if (a == "--hud") ShowHudAtStart = true;
                 else if (a == "--tab=model") InitialSettingsTab = 1;
                 else if (a == "--tab=agents") InitialSettingsTab = 2;
             }
@@ -427,6 +596,7 @@ namespace OpenSkydiveHud
         private ToolStripMenuItem stopItem;
         private ToolStripMenuItem voiceItem;
         private ToolStripMenuItem autoStartItem;
+        private ToolStripMenuItem accountItem;
         private HudForm hud;
         private CommandBarForm commandBar;
         private readonly VoiceDictation voice = new VoiceDictation();
@@ -434,7 +604,12 @@ namespace OpenSkydiveHud
         private Thread sseThread;
         private Thread instanceThread;
         private EventWaitHandle showEvent;
+        private string voiceScriptPath = "";
+        private string voiceWhisperPath = "";
         private EventWaitHandle settingsEvent;
+        private CursorOverlay cursorOverlay;
+        private RunBadgeForm runBadge;
+        private bool foregroundOffered;
         private volatile bool running = true;
         private string lastEventId = "";
         private string currentRunId = "";
@@ -449,7 +624,9 @@ namespace OpenSkydiveHud
         {
             config = cfg;
             ProjectRoot = FindProjectRoot();
-            voice.Configure(Path.Combine(ProjectRoot, "windows-shell", "voice_transcribe.py"), Path.Combine("D:\\Apps\\whisper-models", "faster-whisper-small"));
+            voiceScriptPath = Path.Combine(ProjectRoot, "windows-shell", "voice_transcribe.py");
+            voiceWhisperPath = Path.Combine("D:\\Apps\\whisper-models", "faster-whisper-small");
+            voice.Configure(voiceScriptPath, voiceWhisperPath, ApiBase, config.VoiceModel);
             Text = "OpenSkydive";
             ShowInTaskbar = false;
             FormBorderStyle = FormBorderStyle.None;
@@ -460,8 +637,13 @@ namespace OpenSkydiveHud
 
             hud = new HudForm(this);
             commandBar = new CommandBarForm(this);
+            cursorOverlay = new CursorOverlay();
+            runBadge = new RunBadgeForm(this);
             voice.TextRecognized += delegate(string text) { Log("voice recognized: " + text); Ui(delegate { if (hud.Visible) hud.InsertDictation(text); else commandBar.InsertDictation(text); }); };
-            voice.StatusChanged += delegate(string status) { Ui(delegate { commandBar.SetVoiceStatus(status); hud.SetVoiceStatus(status); Log("voice: " + status); }); };
+            voice.PreviewChanged += delegate(string text) { Ui(delegate { if (hud.Visible) hud.ShowDictationPreview(text); else commandBar.ShowDictationPreview(text); }); };
+            voice.DictationCompleted += delegate(string text) { Log("voice dictation completed: " + text); Ui(delegate { if (hud.Visible) hud.CompleteDictation(text); else commandBar.CompleteDictation(text); }); };
+            voice.LevelChanged += delegate(double lv) { Ui(delegate { hud.SetVoiceLevel(lv); commandBar.SetVoiceLevel(lv); }); };
+            voice.StatusChanged += delegate(string status) { Ui(delegate { commandBar.SetVoiceStatus(status); hud.SetVoiceStatus(status); hud.SetVoiceListening(voice.Listening); commandBar.SetVoiceListening(voice.Listening); Log("voice: " + status); }); };
             BuildTray();
 
             this.Load += new EventHandler(MainForm_Load);
@@ -508,6 +690,10 @@ namespace OpenSkydiveHud
             autoStartItem.Click += new EventHandler(delegate { SetAutoStart(!autoStartItem.Checked); });
             ToolStripMenuItem modelItem = new ToolStripMenuItem("模型管理...");
             modelItem.Click += new EventHandler(delegate { ShowModelManager(); });
+            accountItem = new ToolStripMenuItem("账户：未登录（点击登录）");
+            accountItem.Click += new EventHandler(delegate { AccountLogin(); });
+            ToolStripMenuItem tracesItem = new ToolStripMenuItem("查看运行轨迹");
+            tracesItem.Click += new EventHandler(delegate { OpenTraces(); });
             ToolStripMenuItem updateItem = new ToolStripMenuItem("检查更新...");
             updateItem.Click += new EventHandler(delegate { CheckForUpdates(); });
             ToolStripMenuItem guideItem = new ToolStripMenuItem("使用说明");
@@ -526,6 +712,8 @@ namespace OpenSkydiveHud
             trayMenu.Items.Add(onboardingItem);
             trayMenu.Items.Add(autoStartItem);
             trayMenu.Items.Add(modelItem);
+            trayMenu.Items.Add(accountItem);
+            trayMenu.Items.Add(tracesItem);
             trayMenu.Items.Add(updateItem);
             trayMenu.Items.Add(guideItem);
             trayMenu.Items.Add(feedbackItem);
@@ -539,6 +727,10 @@ namespace OpenSkydiveHud
             StartSecondInstanceListener();
             StartEventStream();
             ThreadPool.QueueUserWorkItem(delegate { EnsureService(true); });
+            if (Program.ShowHudAtStart) Ui(delegate { hud.ShowHud(); });
+            ThreadPool.QueueUserWorkItem(delegate { RefreshWechatBadge(); });
+            ThreadPool.QueueUserWorkItem(delegate { RefreshVoiceSummary(); });
+            ThreadPool.QueueUserWorkItem(delegate { HealthPollLoop(); });
             if (!config.OnboardingDone)
             {
                 System.Windows.Forms.Timer firstRun = new System.Windows.Forms.Timer();
@@ -564,6 +756,8 @@ namespace OpenSkydiveHud
                 try { if (settingsEvent != null) settingsEvent.Set(); } catch { }
             tray.Visible = false;
             tray.Dispose();
+            try { if (cursorOverlay != null) cursorOverlay.Dispose(); } catch { }
+            try { if (runBadge != null) runBadge.Dispose(); } catch { }
             hud.ForceClose();
             commandBar.ForceClose();
         }
@@ -668,8 +862,22 @@ namespace OpenSkydiveHud
         {
             config = cfg;
             config.Save();
+            voice.Configure(voiceScriptPath, voiceWhisperPath, ApiBase, config.VoiceModel);
             RegisterHotkeys(config);
+            if (!config.HudMultiCursor && cursorOverlay != null) { try { cursorOverlay.Clear(); cursorOverlay.Hide(); } catch { } }
             ShowBalloon("OpenSkydive 设置已保存", "指令栏: " + config.CommandHotkey + "；停止: " + config.StopHotkey + "；语音: " + config.VoiceHotkey, ToolTipIcon.Info);
+        }
+
+        public bool MultiCursorEnabled { get { return config.HudMultiCursor; } }
+
+        public void SetMultiCursor(bool enabled)
+        {
+            if (config.HudMultiCursor == enabled) return;
+            config.HudMultiCursor = enabled;
+            config.Save();
+            if (!enabled && cursorOverlay != null) { try { cursorOverlay.Clear(); cursorOverlay.Hide(); } catch { } }
+            if (hud != null) hud.RefreshOverview();
+            Log("multicursor=" + enabled);
         }
 
         public VoiceDictation Voice { get { return voice; } }
@@ -681,14 +889,14 @@ namespace OpenSkydiveHud
 
         public void ToggleVoice()
         {
-            if (!voice.Available)
+            if (!voice.Available && !voice.RefreshAvailable())
             {
                 ShowBalloon("语音听写不可用", voice.Status, ToolTipIcon.Warning);
                 return;
             }
             if (!hud.Visible && !commandBar.Visible) hud.ShowHud();
             if (voice.Listening) voice.Stop();
-            else voice.Start();
+            else if (!voice.Start()) ShowBalloon("语音听写不可用", voice.Status, ToolTipIcon.Warning);
             hud.SetVoiceListening(voice.Listening);
             commandBar.SetVoiceListening(voice.Listening);
         }
@@ -719,12 +927,256 @@ namespace OpenSkydiveHud
             else hud.ShowHud();
         }
 
+        public void ShowHudFromBadge()
+        {
+            if (runBadge != null) runBadge.HideBadge();
+            hud.ShowHud();
+        }
+
+        public void UpdateRunBadge(string text)
+        {
+            if (runBadge == null || hud == null) return;
+            bool hidden = !hud.Visible || hud.WindowState == FormWindowState.Minimized;
+            if (hud.IsRunning && hidden) runBadge.ShowBadge(text);
+            else runBadge.HideBadge();
+        }
+
+        // Background run hit a foreground-only action (or the model reported it could not continue):
+        // ask once, and on Yes flip the HUD to foreground mode and automatically continue the task.
+        public void OfferForegroundSwitch()
+        {
+            if (foregroundOffered) return;
+            if (config == null || !config.HudBackgroundMode) return;
+            foregroundOffered = true;
+            Ui(delegate
+            {
+                try
+                {
+                    if (!hud.Visible) hud.ShowHud();
+                    DialogResult r = MessageBox.Show(hud,
+                        "当前是「后台运行」模式，这个任务需要前台操作（移动鼠标 / 键盘输入 / 打开前台应用）。\n\n是否切换到「前台运行」并自动继续刚才的任务？",
+                        "OpenSkydive · 需要前台运行", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
+                    if (r == DialogResult.Yes) hud.SwitchToForegroundAndContinue();
+                }
+                catch (Exception ex) { Log("foreground offer failed: " + ex.Message); }
+            });
+        }
+
+        public void ContinueInForeground()
+        {
+            foregroundOffered = false;
+            SendInstruction("刚才的任务在后台模式下未能完成。现在已切换到前台运行，请继续完成刚才的任务。");
+        }
+
+        private void RefreshWechatBadge()
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                try
+                {
+                    Dictionary<string, object> st = json.Deserialize<Dictionary<string, object>>(GetJson("/wechat/status"));
+                    int pending = 0;
+                    object v;
+                    if (st != null && st.TryGetValue("pending", out v) && v != null) int.TryParse(v.ToString(), out pending);
+                    Ui(delegate { if (hud != null) hud.SetWechatBadge(pending, 0, "微信本地读者：待处理 " + pending + " 条"); });
+                    return;
+                }
+                catch { Thread.Sleep(800); }
+            }
+        }
+
+        private void HealthPollLoop()
+        {
+            int poll = 0;
+            while (running)
+            {
+                string text = "";
+                bool ok = false, lanesKnown = false;
+                string version = "";
+                int rc = 0, wc = 0;
+                try
+                {
+                    Dictionary<string, object> h = json.Deserialize<Dictionary<string, object>>(GetJson("/health"));
+                    if (h != null)
+                    {
+                        ok = true;
+                        object vo;
+                        if (h.TryGetValue("version", out vo) && vo != null) version = vo.ToString();
+                        object lo;
+                        if (h.TryGetValue("lanes", out lo))
+                        {
+                            Dictionary<string, object> lanes = lo as Dictionary<string, object>;
+                            if (lanes != null)
+                            {
+                                lanesKnown = true;
+                                rc = ListCount(lanes, "running");
+                                wc = ListCount(lanes, "waiting");
+                                if (rc > 0 || wc > 0) text = "并发 " + rc + (wc > 0 ? " · 等待 " + wc : "");
+                            }
+                        }
+                    }
+                }
+                catch { }
+                string t = text, fVer = version;
+                bool fOk = ok, fLanes = lanesKnown;
+                int fRc = rc, fWc = wc;
+                Ui(delegate { if (hud != null) { hud.SetLanes(t); hud.SetHealthOverview(fOk, fVer, fLanes, fRc, fWc); } });
+                if ((poll % 2) == 0) RefreshAccountItem();
+                if ((poll % 5) == 4) RefreshVoiceSummary();
+                poll++;
+                Thread.Sleep(2000);
+            }
+        }
+
+        private void RefreshAccountItem()
+        {
+            try
+            {
+                Dictionary<string, object> a = json.Deserialize<Dictionary<string, object>>(GetJson("/account"));
+                bool signedIn = a != null && a.ContainsKey("signed_in") && a["signed_in"] is bool && (bool)a["signed_in"];
+                string email = "", plan = "", credits = "";
+                string label = "账户：未登录（点击登录）";
+                string tip = "点击登录 MarsDataAI 账户";
+                if (signedIn)
+                {
+                    email = a.ContainsKey("email") && a["email"] != null ? Convert.ToString(a["email"]) : "";
+                    plan = a.ContainsKey("plan") && a["plan"] != null ? Convert.ToString(a["plan"]) : "免费";
+                    object cr;
+                    credits = a.TryGetValue("credits", out cr) && cr != null ? cr.ToString() : "";
+                    label = "账户：已登录" + (email.Length > 0 ? " (" + email + ")" : "");
+                    tip = "套餐: " + plan + (credits.Length > 0 ? " · 积分: " + credits : "");
+                }
+                string l = label, t = tip;
+                bool fSigned = signedIn; string fEmail = email, fPlan = plan, fCredits = credits;
+                Ui(delegate
+                {
+                    if (accountItem != null) { accountItem.Text = l; accountItem.ToolTipText = t; }
+                    if (hud != null) hud.SetAccountOverview(fSigned, fEmail, fPlan, fCredits);
+                });
+            }
+            catch { }
+        }
+
+        // Summary for the idle overview: which local voice model is installed and usable.
+        private void RefreshVoiceSummary()
+        {
+            try
+            {
+                Dictionary<string, object> v = json.Deserialize<Dictionary<string, object>>(GetJson("/voice/models"));
+                if (v == null) return;
+                bool runtimeOk = false;
+                object ro;
+                Dictionary<string, object> runtime = v.TryGetValue("runtime", out ro) ? ro as Dictionary<string, object> : null;
+                if (runtime != null) runtimeOk = Bool(runtime, "installed");
+                string active = "";
+                object ao;
+                if (v.TryGetValue("active", out ao) && ao != null) active = ao.ToString();
+                string display = active;
+                bool ready = false;
+                string stateText = "";
+                object mo;
+                System.Collections.IList models = v.TryGetValue("models", out mo) ? mo as System.Collections.IList : null;
+                if (models != null)
+                {
+                    foreach (object o in models)
+                    {
+                        Dictionary<string, object> m = o as Dictionary<string, object>;
+                        if (m == null) continue;
+                        string id = Str(m, "id");
+                        bool installed = Bool(m, "installed");
+                        string st = Str(m, "state");
+                        if (display.Length == 0 && installed && runtimeOk) display = id;
+                        if (active.Length > 0 && id == active)
+                        {
+                            display = id;
+                            if (st == "downloading") { int pr = Num(m, "progress"); stateText = "下载中 " + Math.Max(0, Math.Min(100, pr)) + "%"; }
+                            else if (installed && runtimeOk) { ready = true; stateText = "已就绪"; }
+                            else { ready = false; stateText = "未就绪"; }
+                        }
+                    }
+                }
+                if (display.Length == 0) display = "未安装";
+                string fDisplay = display, fState = stateText; bool fReady = ready;
+                Ui(delegate { if (hud != null) hud.SetVoiceOverview(fDisplay, fReady, fState); });
+            }
+            catch { }
+        }
+
+        public void AccountLogin()
+        {
+            try
+            {
+                Dictionary<string, object> st = json.Deserialize<Dictionary<string, object>>(GetJson("/account"));
+                bool signedIn = st != null && st.ContainsKey("signed_in") && st["signed_in"] is bool && (bool)st["signed_in"];
+                if (signedIn)
+                {
+                    object ev;
+                    string email = st.TryGetValue("email", out ev) && ev != null ? Convert.ToString(ev) : "已登录";
+                    ShowBalloon("OpenSkydive 账户", email, ToolTipIcon.Info);
+                    RefreshAccountItem();
+                    return;
+                }
+                string raw = PostJson("/account/login", "{}");
+                Dictionary<string, object> r = json.Deserialize<Dictionary<string, object>>(raw);
+                object u;
+                string url = r != null && r.TryGetValue("url", out u) && u != null ? Convert.ToString(u) : "";
+                if (url.Length > 0) Process.Start(url);
+                ShowBalloon("账户登录", "请在浏览器完成登录，完成后托盘中会显示已登录。", ToolTipIcon.Info);
+            }
+            catch (Exception ex) { ShowBalloon("账户登录失败", ex.Message, ToolTipIcon.Warning); }
+        }
+
+        public void OpenTraces()
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenSkydive", "traces");
+                Directory.CreateDirectory(dir);
+                Process.Start("explorer.exe", "\"" + dir + "\"");
+            }
+            catch (Exception ex) { ShowBalloon("无法打开轨迹目录", ex.Message, ToolTipIcon.Warning); }
+        }
+
+        public void OpenAppWin()
+        {
+            try
+            {
+                string exe = Path.Combine(ProjectRoot, "app-win", "build", "OpenSkydive.exe");
+                if (File.Exists(exe)) { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true }); return; }
+                string dir = Path.Combine(ProjectRoot, "app-win");
+                if (Directory.Exists(dir)) { Process.Start("explorer.exe", "\"" + dir + "\""); return; }
+                ShowBalloon("未找到 app-win", "请先运行 app-win\\build.ps1 构建 Windows 桌面壳。", ToolTipIcon.Info);
+            }
+            catch (Exception ex) { ShowBalloon("无法打开 app-win", ex.Message, ToolTipIcon.Warning); }
+        }
+
+        public void OpenSkills()
+        {
+            try
+            {
+                string dir = Path.Combine(ProjectRoot, "skills");
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                Process.Start("explorer.exe", "\"" + dir + "\"");
+            }
+            catch (Exception ex) { ShowBalloon("无法打开技能目录", ex.Message, ToolTipIcon.Warning); }
+        }
+
+        private static int ListCount(Dictionary<string, object> d, string k)
+        {
+            object v;
+            if (d == null || !d.TryGetValue(k, out v)) return 0;
+            System.Collections.IList l = v as System.Collections.IList;
+            return l != null ? l.Count : 0;
+        }
+
         public void ShowSettings()
         {
             using (FullSettingsForm f = new FullSettingsForm(this, config, Program.InitialSettingsTab))
             {
                 f.ShowDialog();
             }
+            RefreshVoiceSummary();
+            hud.RefreshModels();
         }
 
         public void ShowSettingsTab(int tab)
@@ -733,6 +1185,8 @@ namespace OpenSkydiveHud
             {
                 f.ShowDialog();
             }
+            RefreshVoiceSummary();
+            hud.RefreshModels();
             hud.RefreshFailLimit();
         }
 
@@ -1096,6 +1550,7 @@ namespace OpenSkydiveHud
         {
             text = (text ?? "").Trim();
             if (text.Length == 0) return;
+            foregroundOffered = false;
             Log("send: " + text);
             Ui(delegate { hud.BeginTask(text); });
             ThreadPool.QueueUserWorkItem(delegate
@@ -1104,7 +1559,7 @@ namespace OpenSkydiveHud
                 {
                     Dictionary<string, object> body = new Dictionary<string, object>();
                     body["instruction"] = text;
-                    body["max_turns"] = 20;
+                    // No max_turns here: the service uses its agent settings (speed/maxTurns: 40/60/100).
                     string prov = hud.SelectedProvider;
                     if (!string.IsNullOrEmpty(prov)) body["provider"] = prov;
                     string effort = hud.SelectedEffort;
@@ -1226,6 +1681,25 @@ namespace OpenSkydiveHud
         {
             string type = Str(ev, "type");
             try { hud.ApplyEvent(ev); } catch (Exception ex) { Log("hud event failed: " + ex.Message); }
+            if (type == "step" && cursorOverlay != null && config.HudMultiCursor)
+            {
+                try { cursorOverlay.OnStep(ev); } catch { }
+            }
+            else if (type == "wechat")
+            {
+                int count = Num(ev, "count");
+                int pending = Num(ev, "pending");
+                string tip = "微信本地读者：新消息 " + count + " 条";
+                object cv;
+                if (ev.TryGetValue("conversations", out cv) && cv is System.Collections.IList)
+                {
+                    List<string> names = new List<string>();
+                    foreach (object o in (System.Collections.IList)cv) if (o != null && names.Count < 5) names.Add(o.ToString());
+                    if (names.Count > 0) tip += " · 会话: " + string.Join(", ", names.ToArray());
+                }
+                hud.SetWechatBadge(pending, count, tip);
+                Log("wechat event: count=" + count + " pending=" + pending);
+            }
             if (type == "final")
             {
                 bool ok = Bool(ev, "ok");
@@ -1562,12 +2036,43 @@ namespace OpenSkydiveHud
             voiceButton.BackColor = listening ? Color.FromArgb(220, 38, 38) : Color.FromArgb(51, 65, 85);
         }
 
+        public void SetVoiceLevel(double level)
+        {
+            if (voiceButton.Text != "停止") return;
+            int g = 38 + (int)(Math.Max(0.0, Math.Min(1.0, level)) * 60);
+            voiceButton.BackColor = Color.FromArgb(220, g, g);
+        }
+
         public void InsertDictation(string text)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
             if (!Visible) ShowBar();
             if (input.TextLength > 0 && !input.Text.EndsWith(" ")) input.AppendText(" ");
             input.AppendText(text.Trim());
+            input.Focus();
+            input.SelectionStart = input.TextLength;
+        }
+
+        private string dictBase = "";
+        private bool dictPreview;
+
+        public void ShowDictationPreview(string text)
+        {
+            if (!Visible) ShowBar();
+            if (!dictPreview) { dictBase = input.Text; dictPreview = true; }
+            string t = (text ?? "").Trim();
+            string sep = dictBase.Length > 0 && !dictBase.EndsWith(" ") && t.Length > 0 ? " " : "";
+            input.Text = dictBase + (t.Length > 0 ? sep + t : "");
+            input.SelectionStart = input.TextLength;
+        }
+
+        public void CompleteDictation(string text)
+        {
+            if (!Visible) ShowBar();
+            if (!dictPreview) dictBase = input.Text;
+            ShowDictationPreview(text);
+            dictPreview = false;
+            dictBase = "";
             input.Focus();
             input.SelectionStart = input.TextLength;
         }
@@ -1690,6 +2195,7 @@ namespace OpenSkydiveHud
             ShellConfig cfg = new ShellConfig();
             cfg.CommandHotkey = cmd;
             cfg.StopHotkey = stop;
+            cfg.VoiceModel = old.VoiceModel;
             owner.ApplyShellConfig(cfg);
             if (autoStartCheck.Checked != owner.IsAutoStart()) owner.SetAutoStart(autoStartCheck.Checked);
             DialogResult = DialogResult.OK;
@@ -1715,6 +2221,7 @@ namespace OpenSkydiveHud
         private readonly TextBox repoBox = new TextBox();
         private readonly TextBox hideBox = new TextBox();
         private readonly CheckBox autoStartCheck = new CheckBox();
+        private readonly CheckBox multiCursorCheck = new CheckBox();
 
         private readonly ComboBox providerCombo = new ComboBox();
         private readonly TextBox baseUrlBox = new TextBox();
@@ -1723,6 +2230,8 @@ namespace OpenSkydiveHud
         private readonly TextBox apiKeyEnvBox = new TextBox();
         private readonly CheckBox streamCheck = new CheckBox();
         private readonly CheckBox canDrawCheck = new CheckBox();
+        private readonly CheckBox realtimeProviderCheck = new CheckBox();
+        private readonly CheckBox chatVideoCheck = new CheckBox();
 
         private readonly ComboBox agentProviderCombo = new ComboBox();
         private readonly ComboBox speedCombo = new ComboBox();
@@ -1730,6 +2239,12 @@ namespace OpenSkydiveHud
         private readonly ComboBox memoryCombo = new ComboBox();
         private readonly TextBox maxTurnsBox = new TextBox();
         private readonly TextBox failLimitBox = new TextBox();
+        private readonly ComboBox voiceEngineCombo = new ComboBox();
+        private readonly ListBox voiceModelList = new ListBox();
+        private readonly Label voiceModelStatus = new Label();
+        private readonly System.Windows.Forms.Timer voiceTimer = new System.Windows.Forms.Timer();
+        private readonly List<string> voiceEngineValues = new List<string>();
+        private readonly List<VoiceModelInfo> voiceModels = new List<VoiceModelInfo>();
         private readonly TextBox instructionsBox = new TextBox();
         private readonly CheckBox realtimeCheck = new CheckBox();
 
@@ -1761,16 +2276,20 @@ namespace OpenSkydiveHud
             TabPage general = new TabPage("通用");
             TabPage model = new TabPage("模型");
             TabPage agents = new TabPage("代理");
+            TabPage voice = new TabPage("语音");
             general.BackColor = Color.White;
             model.BackColor = Color.White;
             agents.BackColor = Color.White;
+            voice.BackColor = Color.White;
             tabs.TabPages.Add(general);
             tabs.TabPages.Add(model);
             tabs.TabPages.Add(agents);
+            tabs.TabPages.Add(voice);
 
             BuildGeneralTab(general);
             BuildModelTab(model);
             BuildAgentsTab(agents);
+            BuildVoiceTab(voice);
             if (initialTab >= 0 && initialTab < tabs.TabPages.Count) tabs.SelectedIndex = initialTab;
 
             Button save = new Button();
@@ -1792,6 +2311,7 @@ namespace OpenSkydiveHud
             Controls.Add(cancel);
             AcceptButton = save;
             CancelButton = cancel;
+            FormClosed += new FormClosedEventHandler(delegate { try { voiceTimer.Stop(); voiceTimer.Dispose(); } catch { } });
         }
 
         private static Label AddLabel(Control page, string text, int x, int y, int width = 160)
@@ -1844,6 +2364,12 @@ namespace OpenSkydiveHud
             autoStartCheck.Location = new Point(22, 226);
             autoStartCheck.Checked = owner.IsAutoStart();
             page.Controls.Add(autoStartCheck);
+
+            multiCursorCheck.Text = "多光标协作（每个操作步骤显示彩色光标）";
+            multiCursorCheck.AutoSize = true;
+            multiCursorCheck.Location = new Point(284, 226);
+            multiCursorCheck.Checked = shell.HudMultiCursor;
+            page.Controls.Add(multiCursorCheck);
 
             Label auth = new Label();
             auth.Text = "使用下面的“设备与权限检查”检查 OpenSkydive 服务、UI Automation、窗口捕获、麦克风隐私和语音识别器。";
@@ -1988,10 +2514,20 @@ namespace OpenSkydiveHud
             canDrawCheck.Location = new Point(190, 264);
             page.Controls.Add(canDrawCheck);
 
+            realtimeProviderCheck.Text = "实时模型（Gemini Live WebSocket）";
+            realtimeProviderCheck.AutoSize = true;
+            realtimeProviderCheck.Location = new Point(190, 296);
+            page.Controls.Add(realtimeProviderCheck);
+
+            chatVideoCheck.Text = "每轮附带最新画面帧（Chat 视频；Live 为连续视频）";
+            chatVideoCheck.AutoSize = true;
+            chatVideoCheck.Location = new Point(190, 322);
+            page.Controls.Add(chatVideoCheck);
+
             Label note = new Label();
-            note.Text = "模型服务修改保存后，视觉/grounding 需要重启服务生效；内置 Agent 会在下一轮任务开始时重新读取配置。";
-            note.Location = new Point(22, 314);
-            note.Size = new Size(570, 48);
+            note.Text = "模型服务保存后视觉/grounding 需重启服务；内置 Agent 下一轮读取新配置。实时模型：名如 gemini-3.1-flash-live-preview，Base URL 留空，环境变量如 GEMINI_API_KEY，并在「代理」页勾选启用。Chat 模型勾选「每轮附带最新画面帧」即可每轮带最新截图。";
+            note.Location = new Point(22, 352);
+            note.Size = new Size(570, 82);
             note.ForeColor = Color.FromArgb(107, 114, 128);
             page.Controls.Add(note);
 
@@ -2022,6 +2558,142 @@ namespace OpenSkydiveHud
             if (conventionCombo.SelectedIndex < 0) conventionCombo.SelectedIndex = 0;
             streamCheck.Checked = GetBool(d, "stream", true);
             canDrawCheck.Checked = GetBool(d, "canDraw", false);
+            realtimeProviderCheck.Checked = GetStr(d, "realtime") == "gemini-live";
+            bool isRealtimeProvider = GetStr(d, "realtime") == "gemini-live";
+            chatVideoCheck.Checked = d.ContainsKey("video") ? !(d["video"] is bool && (bool)d["video"] == false) : isRealtimeProvider;
+        }
+
+        private void BuildVoiceTab(TabPage page)
+        {
+            AddLabel(page, "识别引擎", 22, 22, 100);
+            voiceEngineCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+            voiceEngineCombo.Location = new Point(190, 18);
+            voiceEngineCombo.Size = new Size(400, 28);
+            voiceEngineValues.Add("auto");
+            voiceEngineCombo.Items.Add("自动（优先本地语音模型，其次 Whisper / SAPI）");
+            voiceEngineValues.Add("whisper");
+            voiceEngineCombo.Items.Add("旧版 Whisper（Python faster-whisper）");
+            voiceEngineValues.Add("sapi");
+            voiceEngineCombo.Items.Add("Windows 语音识别（SAPI，需安装语言包）");
+            string pref = string.IsNullOrWhiteSpace(shell.VoiceModel) ? "auto" : shell.VoiceModel;
+            int sel = voiceEngineValues.IndexOf(pref);
+            if (sel < 0)
+            {
+                voiceEngineValues.Add(pref);
+                voiceEngineCombo.Items.Add("本地语音模型: " + pref);
+                sel = voiceEngineCombo.Items.Count - 1;
+            }
+            voiceEngineCombo.SelectedIndex = sel;
+            page.Controls.Add(voiceEngineCombo);
+
+            AddLabel(page, "本地语音模型", 22, 70, 150);
+            Label hint = new Label();
+            hint.Text = "由 OpenSkydive 服务通过 sherpa-onnx 在 127.0.0.1 运行；首次安装会同时下载运行时。";
+            hint.AutoSize = true;
+            hint.ForeColor = Color.FromArgb(107, 114, 128);
+            hint.Location = new Point(22, 94);
+            page.Controls.Add(hint);
+
+            voiceModelList.Location = new Point(22, 120);
+            voiceModelList.Size = new Size(580, 200);
+            voiceModelList.IntegralHeight = false;
+            voiceModelList.Font = new Font("Microsoft YaHei UI", 9F);
+            page.Controls.Add(voiceModelList);
+
+            Button install = new Button();
+            install.Text = "安装/下载";
+            install.Location = new Point(22, 330);
+            install.Size = new Size(110, 30);
+            install.Click += new EventHandler(delegate { VoiceModelAction("install"); });
+            Button cancelDl = new Button();
+            cancelDl.Text = "取消下载";
+            cancelDl.Location = new Point(142, 330);
+            cancelDl.Size = new Size(100, 30);
+            cancelDl.Click += new EventHandler(delegate { VoiceModelAction("cancel"); });
+            Button remove = new Button();
+            remove.Text = "删除模型";
+            remove.Location = new Point(252, 330);
+            remove.Size = new Size(100, 30);
+            remove.Click += new EventHandler(delegate { VoiceModelAction("remove"); });
+            Button refresh = new Button();
+            refresh.Text = "刷新";
+            refresh.Location = new Point(362, 330);
+            refresh.Size = new Size(80, 30);
+            refresh.Click += new EventHandler(delegate { LoadVoiceModels(true); });
+            page.Controls.Add(install);
+            page.Controls.Add(cancelDl);
+            page.Controls.Add(remove);
+            page.Controls.Add(refresh);
+
+            voiceModelStatus.Text = "正在读取语音模型…";
+            voiceModelStatus.Location = new Point(22, 372);
+            voiceModelStatus.Size = new Size(580, 70);
+            voiceModelStatus.ForeColor = Color.FromArgb(75, 85, 99);
+            page.Controls.Add(voiceModelStatus);
+
+            voiceTimer.Interval = 1500;
+            voiceTimer.Tick += new EventHandler(delegate { LoadVoiceModels(false); });
+            LoadVoiceModels(true);
+            voiceTimer.Start();
+        }
+
+        private void LoadVoiceModels(bool showErrors)
+        {
+            string err;
+            List<VoiceModelInfo> list = VoiceModelsApi.List(out err);
+            int selected = voiceModelList.SelectedIndex;
+            voiceModels.Clear();
+            voiceModels.AddRange(list);
+            voiceModelList.BeginUpdate();
+            voiceModelList.Items.Clear();
+            foreach (VoiceModelInfo m in list)
+            {
+                voiceModelList.Items.Add(m.Display);
+                if (m.Installed)
+                {
+                    bool exists = false;
+                    foreach (string v in voiceEngineValues) if (v == m.Id) { exists = true; break; }
+                    if (!exists)
+                    {
+                        voiceEngineValues.Add(m.Id);
+                        voiceEngineCombo.Items.Add("本地语音模型: " + m.Name);
+                    }
+                }
+            }
+            voiceModelList.EndUpdate();
+            if (selected >= 0 && selected < voiceModelList.Items.Count) voiceModelList.SelectedIndex = selected;
+            if (err.Length > 0)
+            {
+                if (showErrors) voiceModelStatus.Text = "无法读取语音服务: " + err + "\n请确认 OpenSkydive 服务正在运行 (http://127.0.0.1:18790)。";
+                return;
+            }
+            int installed = 0;
+            bool downloading = false;
+            foreach (VoiceModelInfo m in list)
+            {
+                if (m.Installed) installed++;
+                if (m.State == "downloading") downloading = true;
+            }
+            voiceModelStatus.Text = "共 " + list.Count + " 个模型；已安装 " + installed + " 个。" + (downloading ? " 下载进行中…" : "") +
+                "\n提示：流式模型边说话边出字；SenseVoice / Whisper 在停顿后整句识别。";
+        }
+
+        private void VoiceModelAction(string action)
+        {
+            int i = voiceModelList.SelectedIndex;
+            if (i < 0 || i >= voiceModels.Count) { voiceModelStatus.Text = "请先在列表中选择一个模型。"; return; }
+            VoiceModelInfo m = voiceModels[i];
+            if (action == "remove")
+            {
+                if (MessageBox.Show(this, "删除语音模型 \"" + m.Name + "\"？", "删除模型", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            }
+            string path = action == "install" ? "/voice/models/install" : action == "cancel" ? "/voice/models/cancel" : "/voice/models/remove";
+            Dictionary<string, object> body = new Dictionary<string, object>();
+            body["id"] = m.Id;
+            string err;
+            if (!VoiceModelsApi.Post(path, body, out err)) voiceModelStatus.Text = "操作失败: " + err;
+            else voiceModelStatus.Text = action == "install" ? "已开始下载 " + m.Name + "…" : action == "cancel" ? "已请求取消下载 " + m.Name : "已请求删除 " + m.Name;
+            LoadVoiceModels(true);
         }
 
         private void BuildAgentsTab(TabPage page)
@@ -2163,6 +2835,10 @@ namespace OpenSkydiveHud
             nextShell.HudReasoning = shell.HudReasoning;
             nextShell.FeedbackWebhook = shell.FeedbackWebhook;
             nextShell.HudBackgroundMode = shell.HudBackgroundMode;
+            nextShell.HudMultiCursor = multiCursorCheck.Checked;
+            if (voiceEngineCombo.SelectedIndex >= 0 && voiceEngineCombo.SelectedIndex < voiceEngineValues.Count)
+                nextShell.VoiceModel = voiceEngineValues[voiceEngineCombo.SelectedIndex];
+            else nextShell.VoiceModel = shell.VoiceModel;
             owner.ApplyShellConfig(nextShell);
             if (autoStartCheck.Checked != owner.IsAutoStart()) owner.SetAutoStart(autoStartCheck.Checked);
 
@@ -2178,6 +2854,10 @@ namespace OpenSkydiveHud
                     pd["apiKeyEnv"] = apiKeyEnvBox.Text.Trim();
                     pd["stream"] = streamCheck.Checked;
                     pd["canDraw"] = canDrawCheck.Checked;
+                    if (realtimeProviderCheck.Checked) pd["realtime"] = "gemini-live";
+                    else if (GetStr(pd, "realtime") == "gemini-live") pd.Remove("realtime");
+                    if (chatVideoCheck.Checked) { if (!(pd.ContainsKey("video") && pd["video"] is Dictionary<string, object>)) pd["video"] = true; }
+                    else pd["video"] = false;
                 }
                 cfg["provider"] = pname;
             }

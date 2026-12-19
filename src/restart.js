@@ -1,8 +1,8 @@
 // `openskydive restart`: restart the service on the port, whoever hosts it. OpenSkydive.app hosts it
 // (under the app's Accessibility and Screen Recording grants) and starts it again when its node
-// process exits cleanly, so a SIGTERM to the listener is a restart. Waits until /health answers
-// from a new process. Windows has no app hosting the service yet (wave 1), and a signal there is a
-// hard kill, so restart refuses with what to do instead.
+// process exits cleanly, so a SIGTERM to the listener is a restart. On Windows OpenSkydive.exe hosts it
+// and restarts it on openskydive://restart (a signal there would be a hard kill). Waits until /health
+// answers from a new process.
 import { platform } from "./platform/index.js";
 
 const health = (port) => fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json()).catch(() => null);
@@ -17,11 +17,11 @@ export async function restart(port = 18790, { waitMs = 30000, os = platform } = 
     return 1;
   }
   if (!pid) {
-    console.error(`openskydive restart: nothing listens on ${port}; open OpenSkydive.app to start the service`);
+    console.error(`openskydive restart: nothing listens on ${port}; open ${os.restartHost} to start the service`);
     return 1;
   }
   const before = (await health(port))?.started;
-  process.kill(pid, "SIGTERM");
+  try { await os.stopService(pid, port); } catch (e) { console.error(`openskydive restart: ${e.message}`); return 1; }
   const t0 = Date.now();
   while (Date.now() - t0 < waitMs) {
     await sleep(250);
@@ -31,6 +31,6 @@ export async function restart(port = 18790, { waitMs = 30000, os = platform } = 
       return 0;
     }
   }
-  console.error(`openskydive restart: sent SIGTERM to pid ${pid}, but no new service answered on ${port} within ${waitMs / 1000} s; is OpenSkydive.app running?`);
+  console.error(`openskydive restart: asked pid ${pid} to stop, but no new service answered on ${port} within ${waitMs / 1000} s; is ${os.restartHost} running and hosting the service?`);
   return 1;
 }

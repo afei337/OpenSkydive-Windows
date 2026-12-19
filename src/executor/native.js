@@ -3,17 +3,24 @@
 // Same methods as OpenSkydiveExecutor, so the engine, the agent and the HUD do not know which backend
 // runs. The helper captures one app window and acts on it in the background; it never takes focus
 // or moves the pointer, and answers `needs-focus: ...` or `permission: ...` instead. Every request ends with reset().
-// On macOS the helper serves overlapping requests, so the Runtime runs requests on different apps at
-// once (`concurrent`), keyed by the app's process (`laneKey`), and each one resets only its app.
+// Both helpers serve overlapping requests (the Windows one since native-win 0.2.0), so the Runtime
+// runs requests on different apps at once (`concurrent`), keyed by the app's process (`laneKey`), and
+// each one resets only its app.
 import { NativeClient, ConnectionLost } from "./native/client.js";
 import { DEFAULT_SOCKET, findHelper, helperCandidates, launchHelper } from "./native/helper.js";
 import { drawFront } from "./pen.js";
-import { drawFront as drawFrontWin } from "./pen-win.js";
+import { drawFrontWin, raiseWin } from "./pen-win.js";
+import { WinFrontSession } from "./win-front.js";
+import { CdpBridge } from "./cdp.js";
 import { AppNames } from "./native/apps.js";
 import { scaleDown } from "./native/scale.js";
+import { Quits, notRunning } from "./native/quits.js";
+import { replaceStale } from "./native/fresh.js";
 import { platform } from "../platform/index.js";
 
 const READS = new Set(["ax", "frame", "hash", "window", "element"]);
+// Ops that never launch the app, so a recently quit app may take them.
+const NO_LAUNCH = new Set(["pid", "reset", "quit"]);
 const PID_TTL_MS = 10000;
 
 export class NativeExecutor {
@@ -21,18 +28,32 @@ export class NativeExecutor {
     this.log = log;
     this.timeoutMs = timeoutMs;
     this.canDraw = deps.draw ?? platform.draw;
-    this.sizes = new Map();
+    this.pen = deps.pen ?? (platform.name === "win32" ? drawFrontWin : drawFront);
+    // Windows: open_app front: true raises the running app's window (macOS activates the app itself).
+    if (platform.name === "win32" || deps.raiseWin) this.raise = async (app) => (deps.raiseWin ?? raiseWin)((await this.op("window", { app }, 15000)).windowId);
+    // Windows: guarded apps (WeChat) take real input only while their window is in front (frontplan.js).
+    if (platform.name === "win32" && deps.frontSession !== null) this.frontSession = deps.frontSession ?? ((app, opts) => this.startWinFront(app, opts));
+    this.sizes = new Map(); this.blanks = new Map(); // app -> size of the last frame; whether it was blank
+    this.scales = new Map(); // app -> frame scale (DPI / 96), for CDP CSS pixel mapping
     this.windows = new Map(); // app -> window of the last frame captured ({x, y, width, height, id})
+    this.cdp = deps.cdp !== undefined ? deps.cdp : (platform.name === "win32" ? new CdpBridge(log) : null);
     this.names = deps.names ?? new AppNames(platform.appPath ? { winPaths: platform.appPath } : {});
     this.dumps = new Map(); // app -> last AX dump, whose indices the helper still holds
     this.scaleDown = deps.scaleDown ?? scaleDown;
-    // The Windows helper is not verified with overlapping requests yet: it keeps one request at a time.
-    this.concurrent = deps.concurrent ?? platform.name === "darwin";
+    // Both helpers answer requests on different apps at once (per-process gesture locks inside).
+    this.concurrent = deps.concurrent ?? true;
     this.pids = new Map(); // app name -> {key, at}
+    // Both helpers quit an app (the Windows one closes its windows with WM_CLOSE).
+    this.canQuit = deps.canQuit ?? true;
+    this.quits = deps.quits ?? new Quits();
+    this.found = new Map(); // app name -> Start menu AUMID or path (Windows)
+    this.findApp = deps.findApp ?? platform.findApp ?? null;
     this.client = deps.client ?? new NativeClient({
       path: socket,
       log,
       launchWaitMs,
+      // macOS: a helper older than its executable (the app was updated under it) is restarted.
+      verify: deps.verify !== undefined ? deps.verify : (platform.name === "darwin" ? (c) => replaceStale(c, log) : null),
       launch: async () => {
         const app = (deps.findHelper ?? findHelper)(nativeApp);
         if (!app) throw new Error(`${platform.helperName} not found (looked in ${helperCandidates(nativeApp).join(", ")})`);
@@ -45,13 +66,61 @@ export class NativeExecutor {
   // One op. Reads are retried once when the connection drops mid-call (the helper restarted);
   // actions are not, since the helper may already have performed them.
   async op(op, args = {}, timeoutMs = this.timeoutMs) {
-    if (args.app) args = { ...args, app: await this.names.resolve(args.app) };
+    if (args.app && !NO_LAUNCH.has(op)) await this.notQuit(args.app);
+    const name = args.app;
+    if (name) args = { ...args, app: this.found.get(name) ?? (await this.names.resolve(name)) };
     try {
       return await this.client.call(op, args, { timeoutMs });
     } catch (e) {
+      // Windows: an app named as people say it ("剪映") is found in the Start menu, then asked again.
+      if (this.findApp && name && !NO_LAUNCH.has(op) && /no running app or program named/.test(e.message)) return this.startMenu(op, args, name, timeoutMs, e);
       if (!(e instanceof ConnectionLost) || !READS.has(op)) throw e;
       this.log(`native: ${op} lost its connection; retrying once`);
       return this.client.call(op, args, { timeoutMs });
+    }
+  }
+
+  // Throws when app was quit lately and is still not running, instead of letting the helper start it.
+  async notQuit(app) {
+    const s = this.quits.since(app);
+    if (s === null) return;
+    let pid = 0;
+    try { ({ pid } = await this.client.call("pid", { app: await this.names.resolve(app) }, { timeoutMs: 3000 })); } catch { /* unknown: treat as not running */ }
+    if (pid > 0) this.quits.forget(app);
+    else throw notRunning(app, s);
+  }
+
+  // Quit app as its Quit menu command does; never launches or force-quits it. Resolves
+  // {state: "quit" | "not-running" | "running", name?, waited_ms}; "running" means it is still up
+  // after timeoutMs, most likely asking something first.
+  async quit(app, timeoutMs = 5000) {
+    if (!this.canQuit) throw new Error("quitting an app is not available on this platform yet");
+    const r = await this.op("quit", { app, timeout_ms: timeoutMs }, timeoutMs + 5000);
+    if (r.state !== "running") {
+      this.quits.remember(app, r.name);
+      this.pids.delete(String(app));
+      this.dumps.delete(app);
+    }
+    return { ...r, waited_ms: timeoutMs };
+  }
+
+  // The Start menu entry of `name` (looked up again when the image remembered for it is not
+  // running), launched by its path or AUMID; later calls name the running image, since a launcher's
+  // path would start it again. A launcher that starts an elevated updater first answers
+  // "permission: elevated" for a moment: the image is asked again once it has settled.
+  async startMenu(op, args, name, timeoutMs, err) {
+    this.found.delete(name);
+    const id = await this.findApp(name);
+    if (!id) throw err;
+    const image = /\.exe$/i.test(id) ? id.split(/[\\/]/).pop() : id;
+    this.found.set(name, image);
+    this.log(`native: ${name} is ${id} (Start menu)`);
+    try {
+      return await this.client.call(op, { ...args, app: id }, { timeoutMs: Math.max(timeoutMs, 20000) });
+    } catch (e) {
+      if (image === id || !/permission: elevated|started but showed no window/.test(e.message)) throw e;
+      await new Promise((ok) => setTimeout(ok, this.settleMs ?? 3000));
+      return this.client.call(op, { ...args, app: image }, { timeoutMs });
     }
   }
 
@@ -77,13 +146,16 @@ export class NativeExecutor {
       r.height = Math.round((r.height * maxWidth) / r.width);
       r.width = maxWidth;
     }
+    this.blanks.set(app, r.blank === true); // the window showed nothing below its title bar (docs/windows-executor.md)
     if (r.width && r.height) this.sizes.set(app, { width: r.width, height: r.height });
+    if (r.scale) this.scales.set(app, r.scale);
     if (r.window) this.windows.set(app, r.window);
     return { png, width: r.width, height: r.height, window: r.window, text: r.text ?? [] };
   }
 
   // Size of the last frame captured for app (the space of coordinates a model saw), or null.
   lastSize(app) { return this.sizes.get(app) ?? null; }
+  lastBlank(app) { return this.blanks.get(app) ?? false; }
 
   async hash(app) { return String((await this.op("hash", { app })).hash); }
 
@@ -96,14 +168,17 @@ export class NativeExecutor {
     return w?.id && size ? { window: w.id, size } : {};
   }
 
+  async viaCdp(op, args) { return this.cdp ? this.cdp.tryOp(op, args, { scale: this.scales.get(args.app) }) : null; }
+
   async click(app, target, { button, count, holdMs, modifiers } = {}) {
-    await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...this.measured(app, target) });
-    return "ok";
+    if (await this.viaCdp("click", { app, target, button, count, modifiers })) return "ok";
+    const r = await this.op("click", { app, target, ...(button && { button }), ...(count && { count }), ...(holdMs != null && { hold_ms: holdMs }), ...(modifiers && { modifiers }), ...this.measured(app, target) });
+    return r?.covered ? `clicked; ${r.covered}` : "ok"; // Windows: another app's window lay over the point
   }
 
-  async type(app, text) { await this.op("type", { app, text }, Math.max(this.timeoutMs, 50 * text.length)); return "ok"; }
-  async key(app, key) { await this.op("key", { app, key }); return "ok"; }
-  async drag(app, from, to, { modifiers } = {}) { await this.op("drag", { app, from, to, ...(modifiers && { modifiers }), ...this.measured(app, from) }); return "ok"; }
+  async type(app, text) { if (await this.viaCdp("type", { app, text })) return "ok"; await this.op("type", { app, text }, Math.max(this.timeoutMs, 50 * text.length)); return "ok"; }
+  async key(app, key) { if (await this.viaCdp("key", { app, key })) return "ok"; await this.op("key", { app, key }); return "ok"; }
+  async drag(app, from, to, { modifiers } = {}) { if (await this.viaCdp("drag", { app, from, to, modifiers })) return "ok"; await this.op("drag", { app, from, to, ...(modifiers && { modifiers }), ...this.measured(app, from) }); return "ok"; }
 
   // Polylines: each segment is one background drag. Returns the number of segments drawn.
   async strokes(app, lines) {
@@ -112,10 +187,7 @@ export class NativeExecutor {
     return String(n);
   }
 
-  async scroll(app, target, direction = "down", pages = 1) {
-    await this.op("scroll", { app, target, direction, pages, ...this.measured(app, target) });
-    return "ok";
-  }
+  async scroll(app, target, direction = "down", pages = 1) { if (await this.viaCdp("scroll", { app, target, direction, pages })) return "ok"; await this.op("scroll", { app, target, direction, pages, ...this.measured(app, target) }); return "ok"; }
 
   // Main window in global screen points, or null (same shape as window.js).
   async windowFrame(app) {
@@ -125,6 +197,19 @@ export class NativeExecutor {
     } catch {
       return null;
     }
+  }
+
+  // Windows foreground session for a guarded app (WeChat): raise the window the last screenshot
+  // showed, send real input only while it stays in front, restore the previous front and pointer.
+  async startWinFront(app, opts = {}) {
+    if (opts.window) throw new Error(`act {window} is not available on Windows; omit window and use the app's main window; nothing was sent`);
+    if (!this.lastSize(app) || !this.windows.get(app)?.id) await this.frame(app);
+    const size = this.lastSize(app);
+    const window = this.windows.get(app);
+    if (!size || !window?.id) throw new Error(`no window of ${app} to act in; take a screenshot of it first`);
+    const s = new WinFrontSession(app, { size, window });
+    await s.start();
+    return s;
   }
 
   // Centre of an element in global screen points: `want` is an AX index, {index}, or a parsed AX
@@ -162,8 +247,13 @@ export class NativeExecutor {
   async clickText(app, text) {
     const c = await this.elementCentre(app, { text });
     if (!c) throw new Error(`no element "${text}" in ${app}`);
+    return this.clickPoint(app, c.point);
+  }
+
+  // Click a global screen point: the window's own point size is the coordinate space.
+  async clickPoint(app, point) {
     const w = await this.op("window", { app }, 5000);
-    await this.op("click", { app, target: [c.point[0] - w.x, c.point[1] - w.y], window: w.windowId, size: { width: w.width, height: w.height } });
+    await this.op("click", { app, target: [point[0] - w.x, point[1] - w.y], window: w.windowId, size: { width: w.width, height: w.height } });
     return "ok";
   }
 
@@ -175,23 +265,17 @@ export class NativeExecutor {
     return "ok";
   }
 
-  // Drawing on a PencilKit canvas needs real mouse input in the foreground, which the helper never
-  // does: pen.js draws (the one place that takes the front), in pixels of the last frame captured.
+  // Drawing on a canvas (PencilKit on macOS, Paint on Windows) needs real mouse input in the foreground,
+  // which the helper never does: pen.js / pen-win.js draw (the one place that takes the front), in
+  // pixels of the last frame captured.
   async drawFront(app, lines, signal) {
-    if (!this.canDraw) throw new Error("drawing is not available in this executor; nothing was drawn");
+    if (!this.canDraw) throw new Error("drawing is not available on this platform; nothing was drawn");
     if (!this.lastSize(app)) await this.frame(app);
     const size = this.lastSize(app);
     if (!size) throw new Error(`no window of ${app} to draw in`);
     await this.reset();
     // The window the model saw: a second window (a note opened on its own) is drawn in, not the largest.
-    const window = this.windows.get(app) ?? (await this.windowFrame(app));
-    if (platform.name === "win32") {
-      return drawFrontWin(app, lines, {
-        size, window, signal,
-        call: (op, args, timeoutMs = 120000) => this.op(op, args, timeoutMs),
-      });
-    }
-    return drawFront(app, lines, { size, window, signal });
+    return this.pen(app, lines, { size, window: this.windows.get(app) ?? (await this.windowFrame(app)), signal });
   }
 
   // The lane of an app: its running process, so a name, a bundle id and a path of one app share a
@@ -224,6 +308,7 @@ export class NativeExecutor {
   }
 
   async close() {
+    this.cdp?.close();
     await this.reset();
     this.client.close();
     this.log("native: closed");

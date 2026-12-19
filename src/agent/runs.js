@@ -14,14 +14,18 @@ import { contextTokens } from "../config.js";
 import { Channel } from "./channel.js";
 import { wantsDraw, drawNote } from "./tools.js";
 import { isLocal } from "../status.js";
+import { isCloud } from "../account/index.js";
 import { agentName } from "../step.js";
-import { classifyIntent } from "./intent.js";
+import { HeldTake, classifyIntent } from "./intent.js";
 import { Resident } from "./resident.js";
+import { reasoningLevels, reasoningLevel, CLAUDE_MODELS, CLAUDE_EFFORTS, DEFAULT_CLAUDE_EFFORT } from "./reasoning.js";
+import { switchRun } from "./switch.js";
+import { Tasks } from "./tasks.js";
+import { Reach } from "./reach.js";
 
 const KEEP_EVENTS = 2000;
 const KEEP_RUNS = 50;
 const MODES = ["continue", "new", "same"];
-const EFFORTS = ["none", "low", "high", "max"];
 
 export class RunManager {
   // `brains` (tests): { planner(provider) -> brain, memory() -> brain } in place of real ones.
@@ -36,7 +40,11 @@ export class RunManager {
     this.memory = new AgentMemory(rt.cfg.logDir);
     this.threads = new Threads(this.memory);
     this.channel = new Channel(rt, this);
+    this.heldTake = new HeldTake(); // a voice take left out, which the next one may continue (intent.js)
     this.resident = new Resident(rt, this); // same edit, new amount: no model turn (resident.js)
+    this.tasks = new Tasks(this); // runs another app hands over (tasks.js)
+    this.reach = new Reach(); // is the local planner's server up? (reach.js)
+    if (!brains.planner && rt?.cfg?.providers) this.plannerUsable(agentSettings(rt));
     if (rt && !rt.onStep) rt.onStep = (ev) => this.publish(ev);
   }
 
@@ -58,16 +66,33 @@ export class RunManager {
 
   provider(name, settings = {}) {
     const cfg = this.rt.cfg;
-    const wanted = name ?? settings.provider ?? cfg.agent?.provider ?? cfg.provider.name;
+    const wanted = name ?? this.plannerName(settings);
     const p = cfg.providers.find((x) => x.name === wanted);
     if (!p) throw new Error(`unknown provider "${wanted}"`);
     return p;
   }
 
+  // The planner provider when the run names none: a hosted model while a plan is active, else the
+  // saved pick. A saved pick that is gone (a hosted model after sign-out) falls back to the default.
+  plannerName(settings = {}) {
+    const cfg = this.rt.cfg;
+    const known = (n) => n && cfg.providers.some((x) => x.name === n) ? n : undefined;
+    return this.rt.account?.hostedProvider(settings.provider) ?? known(settings.provider) ?? known(cfg.agent?.provider) ?? cfg.provider.name;
+  }
+
+  // false when the planner is a local model whose server does not answer (none installed): "auto"
+  // then hands the words to the MCP agent, and the observer and intent check go without a model.
+  plannerUsable(settings = {}) {
+    if (this.brains.planner) return true;
+    try { return this.reach.usable(this.provider(undefined, settings)); } catch { return false; }
+  }
+
   brain(p, settings = {}) {
     if (this.brains.planner) return this.brains.planner(p);
     if (p.realtime) {
-      if (!this.rt.cfg.agent?.realtime) throw new Error(`provider "${p.name}" is a realtime brain; enable agent.realtime in the config first`);
+      // settings is re-read from config.json at the start of every run, so a Settings toggle applies
+      // to the next run without a service restart.
+      if (!(settings.realtime ?? this.rt.cfg.agent?.realtime)) throw new Error(`provider "${p.name}" is a realtime brain; enable agent.realtime in the config first`);
       return new RealtimeBrain(p);
     }
     return new ChatBrain(plannerConfig(p, settings));
@@ -76,6 +101,7 @@ export class RunManager {
   // Observer and reflector: agent.memoryProvider, else the planner's provider (not a realtime one).
   memoryBrain(settings, planner) {
     if (this.brains.memory) return this.brains.memory();
+    if (!this.plannerUsable(settings)) return null;
     const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
     if (!p || p.realtime) return null;
     return new ChatBrain({ ...plannerConfig(p, { reasoning: "off" }), agentMaxTokens: 2048 });
@@ -87,7 +113,8 @@ export class RunManager {
   start(instruction, { provider, maxTurns, context, thread = "continue", effort, background = false } = {}) {
     if (typeof instruction !== "string" || !instruction.trim()) throw new Error("instruction is required");
     if (!MODES.includes(thread)) throw new Error(`thread must be "continue" or "new"`);
-    if (effort !== undefined && !EFFORTS.includes(effort)) throw new Error(`effort must be one of ${EFFORTS.join(", ")}`);
+    const switched = provider ? null : switchRun(this, instruction);
+    if (switched) return switched;
     const fast = this.resident.tryStart(instruction, { context, thread, provider });
     if (fast) return fast;
     const settings = agentSettings(this.rt);
@@ -104,20 +131,29 @@ export class RunManager {
     const drawing = wantsDraw([{ role: "user", content: instruction }, ...t.log.filter((m) => m.role === "user").slice(-4)]);
     const run = new AgentRun({
       id: randomUUID(), instruction, brain, rt: this.rt, emit: (e) => this.publish(e), thread: t, limits, context, canDraw, drawing,
-      agent: agentName(p.model || p.name),
+      agent: agentName(p.model || p.name), screen: this.rt.screen ?? null, judge: !!this.rt.judge,
       effort,
       background,
       failLimit: Math.min(20, Math.max(1, Number(settings.failLimit) || 3)),
       maxTurns: maxTurns ?? settings.maxTurns,
-      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past) + (drawing ? drawNote(canDraw) : "") +
+      system: systemPrompt(settings, p.realtime ? this.memory.load() : t.past, instruction) + (this.rt.cloud?.memoryBlock() ?? "") + (drawing ? drawNote(canDraw) : "") +
         (background ? "\n\nBackground mode is ON: never move the mouse, send real keyboard input or bring windows to the front. Foreground tools (draw, activate_app, open_settings) are unavailable. If the task needs drawing or foreground input, tell the user to switch the HUD to 前台运行 (foreground mode)." : ""),
     });
     run.provider = p.name;
-    run.closed = run.start(prev?.closed).then(() => this.afterRun(run, settings, p, limits));
+    run.closed = run.start(prev?.closed).then(() => this.recordRun(run, p)).then(() => this.afterRun(run, settings, p, limits));
     this.runs.set(run.id, run);
     if (this.runs.size > KEEP_RUNS) this.runs.delete(this.runs.keys().next().value);
     this.active = run;
     return run;
+  }
+
+  // One usage-log record per built-in run (docs/usage-log.md): its outcome and counts, never its words.
+  recordRun(run, p) {
+    if (!run.result) return;
+    // A local planner that refused the connection: the next words go to the MCP agent (reach.js).
+    if (isLocal(p) && /fetch failed|ECONNREFUSED/i.test(run.result.text ?? "")) this.reach.mark(p, false);
+    const planner = isCloud(p.name) ? `hosted:${p.model ?? p.name}` : isLocal(p) ? "local" : "byok";
+    this.rt.usage?.run({ result: run.result, message: run.endMessage, apps: [...run.appsUsed], planner, at: run.stats.started });
   }
 
   // A run decided by the attached MCP agent, on a thread picked like start() does. The built-in
@@ -147,12 +183,15 @@ export class RunManager {
       t.compact();
       scheduleObservation(t, this.memoryBrain(settings, p), limits, log);
     } catch (e) { log(`agent: observation not started: ${e.message}`); }
+    // Long-term memory (docs/account.md), when the user turned it on: in the background, never failing a run.
+    this.rt.cloud?.pushObservations(t.observations).catch(() => {});
     run.release();
   }
 
   // Is a voice take meant for the agent (intent.js)? Uses the memory provider, else the planner's,
   // with reasoning off; the task in progress and the agent's last reply give the take its context.
-  async intent(text) {
+  // `options` { rewrite, vocabulary }: the same call also returns the take cleaned up (intent.js).
+  async intent(text, options = {}) {
     let brain = null;
     if (this.brains.intent) brain = this.brains.intent();
     else {
@@ -160,18 +199,20 @@ export class RunManager {
         const settings = agentSettings(this.rt);
         const planner = this.provider(undefined, settings);
         const p = this.rt.cfg.providers.find((x) => x.name === (settings.memoryProvider ?? planner.name));
-        const cfg = p && !p.realtime ? plannerConfig(p, { reasoning: "off" }) : null;
+        const cfg = p && !p.realtime && this.reach.usable(p) ? plannerConfig(p, { reasoning: "off" }) : null;
         // temperature 0: the same take gets the same verdict (a sampled "false" once dropped a clear command).
         const extra = { ...(cfg?.agentExtraBody ?? cfg?.extraBody ?? {}), temperature: 0 };
-        if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, agentMaxTokens: 256, timeoutMs: 10000 });
+        if (cfg) brain = new ChatBrain({ ...cfg, agentExtraBody: extra, agentMaxTokens: options.rewrite ? 1024 : 256, timeoutMs: 10000 });
       } catch (e) { this.rt.log?.(`agent: intent check has no model: ${e.message}`); }
     }
     const a = this.active;
     const running = a && !a.result ? (a.said ?? [a.instruction]).join(" / ") : null;
     const lastAnswer = a?.result?.text ?? this.memory.load().at(-1)?.answer ?? null;
     const t0 = Date.now();
-    const verdict = await classifyIntent(brain, text, { running, lastAnswer });
-    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by} ${Date.now() - t0}ms${verdict.by === "fallback" ? ` (${verdict.reason})` : ""}`);
+    const before = this.heldTake.take();
+    const verdict = await classifyIntent(brain, text, { running, lastAnswer, before }, options);
+    if (!verdict.instruction && verdict.by === "model") this.heldTake.hold(text);
+    this.rt.log?.(`agent intent ${verdict.instruction ? "instruction" : "ignored"} by ${verdict.by} ${Date.now() - t0}ms${verdict.text !== undefined && verdict.text !== text.trim() ? " (rewritten)" : ""}${verdict.joined ? " (joined with the take before)" : ""}${verdict.by === "fallback" ? ` (${verdict.reason})` : ""}`);
     return verdict;
   }
 
@@ -202,23 +243,30 @@ export class RunManager {
     const s = agentSettings(this.rt);
     const providers = (this.rt.cfg.providers ?? []).map((x) => ({
       name: x.name, model: x.model, kind: x.realtime ? "streaming" : isLocal(x) ? "local" : "hosted",
+      levels: reasoningLevels(x), level: reasoningLevel(x, s) ?? "",
     }));
     return {
       decider: s.decider ?? "auto",
-      provider: s.provider ?? this.rt.cfg.provider.name,
+      provider: this.plannerName(s),
       claude_model: s.claudeModel ?? "",
+      claude_effort: s.claudeEffort ?? DEFAULT_CLAUDE_EFFORT,
+      claude_models: CLAUDE_MODELS,
+      claude_efforts: CLAUDE_EFFORTS,
       delegating: this.channel.delegates(s),
       bridges: this.channel.bridgesInfo(),
       providers,
     };
   }
 
-  setDecider({ decider, provider, bridge_id, claude_model } = {}) {
+  // reasoning: the thinking level of `provider` (or of the current planner provider).
+  setDecider({ decider, provider, bridge_id, claude_model, claude_effort, reasoning } = {}) {
     if (bridge_id !== undefined) this.channel.select(bridge_id);
     const patch = {};
     if (decider !== undefined) patch.decider = decider;
     if (provider !== undefined) patch.provider = provider;
     if (claude_model !== undefined) patch.claudeModel = claude_model;
+    if (claude_effort !== undefined) patch.claudeEffort = claude_effort;
+    if (reasoning !== undefined) patch.reasoning = { provider: provider ?? this.provider(undefined, agentSettings(this.rt)).name, level: reasoning };
     if (Object.keys(patch).length) saveAgentSettings(this.rt, patch);
     return this.deciderInfo();
   }

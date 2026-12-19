@@ -3,9 +3,9 @@
 
 use super::apps::ResolvedApp;
 use super::geom;
+use super::shared::{lock, shared, Elem};
 use crate::axfmt::{self, AxNode, MAX_DEPTH, MAX_ELEMENTS};
 use crate::error::OpError;
-use std::collections::HashMap;
 use windows::core::{Interface, BSTR};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 use windows::Win32::System::Variant::VARIANT;
@@ -14,8 +14,6 @@ use windows::Win32::UI::Accessibility::*;
 pub struct Uia {
     pub auto: IUIAutomation,
     cache: IUIAutomationCacheRequest,
-    /// Element index → element, per pid, from the last `ax` of that app.
-    store: HashMap<u32, Vec<IUIAutomationElement>>,
 }
 
 const PROPS: [UIA_PROPERTY_ID; 18] = [
@@ -146,11 +144,11 @@ impl Uia {
             cache.SetTreeScope(TreeScope_Subtree)?;
             cache.SetTreeFilter(&auto.ControlViewCondition()?)?;
         }
-        Ok(Uia { auto, cache, store: HashMap::new() })
+        Ok(Uia { auto, cache })
     }
 
     /// `ax`: the main window's tree; replaces this app's element indices.
-    pub fn dump(&mut self, app: &ResolvedApp) -> Result<String, OpError> {
+    pub fn dump(&self, app: &ResolvedApp) -> Result<String, OpError> {
         let hwnd = app.hwnd.ok_or_else(|| OpError::NotFound(format!("no window for {}", app.image)))?;
         let root = unsafe { self.auto.ElementFromHandle(hwnd)?.BuildUpdatedCache(&self.cache) }?;
         let mut w = Walk { lines: vec![axfmt::header(&geom::title(hwnd), &app.image)], elements: Vec::new(), cut: 0 };
@@ -158,22 +156,28 @@ impl Uia {
         if w.cut > 0 {
             w.lines.push(axfmt::cut_note(w.cut));
         }
-        self.store.insert(app.pid, w.elements);
+        lock(&shared().store).insert(app.pid, w.elements.into_iter().map(Elem).collect());
         Ok(w.lines.join("\n"))
     }
 
     pub fn element(&self, pid: u32, index: i64) -> Result<IUIAutomationElement, OpError> {
-        let list = self.store.get(&pid).ok_or_else(|| OpError::NotFound("no ax of this app yet".into()))?;
+        let store = lock(&shared().store);
+        let list = store.get(&pid).ok_or_else(|| OpError::NotFound("no ax of this app yet".into()))?;
         usize::try_from(index)
             .ok()
             .and_then(|i| list.get(i))
-            .cloned()
+            .map(|e| e.0.clone())
             .ok_or_else(|| OpError::NotFound(format!("element {index} not in the last ax")))
     }
 
     /// First element of the last `ax` whose AutomationId equals `id`, else whose name contains `text`.
     pub fn find(&self, pid: u32, id: Option<&str>, text: Option<&str>) -> Result<IUIAutomationElement, OpError> {
-        let list = self.store.get(&pid).ok_or_else(|| OpError::NotFound("no ax of this app yet".into()))?;
+        let list: Vec<IUIAutomationElement> = lock(&shared().store)
+            .get(&pid)
+            .ok_or_else(|| OpError::NotFound("no ax of this app yet".into()))?
+            .iter()
+            .map(|e| e.0.clone())
+            .collect();
         let by_id = id.and_then(|id| list.iter().find(|e| unsafe { e.CachedAutomationId() }.is_ok_and(|b| b.to_string() == id)));
         let by_text = || {
             let t = text?.to_lowercase();
@@ -183,8 +187,8 @@ impl Uia {
     }
 
     /// Drops the indices of apps that quit.
-    pub fn prune(&mut self, alive: impl Fn(u32) -> bool) {
-        self.store.retain(|pid, _| alive(*pid));
+    pub fn prune(alive: impl Fn(u32) -> bool) {
+        lock(&shared().store).retain(|pid, _| alive(*pid));
     }
 }
 

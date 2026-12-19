@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>OpenSkydive：生於 Computer Use，通向所有 Agent</title>
+  <meta name="description" content="開源的 computer use，適用於任何 MCP agent。每個意圖一次呼叫，等待在本機完成，所有操作都在背景進行：你的滑鼠游標和前景應用程式都不會動。">
+  <link rel="canonical" href="https://openskydive.bot/zh-TW/">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="OpenSkydive：生於 Computer Use，通向所有 Agent">
+  <meta property="og:description" content="每個意圖一次呼叫，本機等待，所有操作都在背景進行。MIT 授權，支援 macOS。">
+  <meta property="og:image" content="https://openskydive.bot/assets/demo/demo-notes-pelican.jpg">
+  <meta property="og:url" content="https://openskydive.bot/zh-TW/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="/assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="/assets/openskydive-512.png">
+  <script>
+    // Apply a theme pinned with the toggle before first paint; otherwise CSS follows the system.
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/nav.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="#top"><img src="/assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="主導覽">
+        <a href="#how">運作方式</a>
+        <a href="#start">快速開始</a>
+        <a href="/zh-TW/wiki.html">功能 Wiki</a>
+        <a href="/zh-TW/benchmarks.html">基準測試</a>
+        <a href="/zh-TW/context-hub.html">上下文中樞</a>
+        <a href="/zh-TW/pricing.html">價格</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="語言：繁體中文" title="語言：繁體中文"><span class="lang-code">繁</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/" hreflang="en" lang="en">English</a></li>
+            <li><a href="/zh-CN/" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">控制台</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">開源 · MIT · macOS · Windows</p>
+      <h1>生於 Computer Use，<br><span class="accent">通向所有 Agent</span></h1>
+      <p class="subtitle">Agent infra</p>
+      <p class="lede">OpenSkydive 讓你的 agent 每個意圖只送出一次呼叫。它在你的 Mac 上執行完整計畫，在本機逐步檢查，最後只回傳一次結果。你的滑鼠游標和前景應用程式都不會動。</p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg" data-mac-download hidden>下載 Mac 版</a>
+        <a class="btn" href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe" data-win-download hidden>下載 Windows 版</a>
+        <a class="btn" data-download-secondary href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md">在 GitHub 上查看</a>
+        <a class="btn btn-ghost" href="#start">快速開始</a>
+      </div>
+      <p class="cta-note" data-mac-download hidden>macOS 14 或更新版本 · 已簽署並通過 Apple 公證</p>
+      <p class="cta-note" data-win-download hidden>Windows 10 或 11 · 依使用者安裝，不需系統管理員權限</p>
+      <figure class="demo demo-hero showcase">
+        <div class="show-tabs" role="tablist" aria-label="示範">
+          <button type="button" role="tab" id="show-tab-jianying" aria-controls="show-jianying" aria-selected="true">剪映 · 五個滑鼠</button>
+          <button type="button" role="tab" id="show-tab-excel" aria-controls="show-excel" aria-selected="false" tabindex="-1">Excel · 五個滑鼠</button>
+          <button type="button" role="tab" id="show-tab-notes" aria-controls="show-notes" aria-selected="false" tabindex="-1">備忘錄 · 畫畫</button>
+        </div>
+        <div class="show-slide" id="show-jianying" role="tabpanel" aria-labelledby="show-tab-jianying">
+          <video src="/assets/demo/demo-jianying-five-cursors-zh-tw.mp4" poster="/assets/demo/demo-jianying-five-cursors-zh-tw.jpg"
+            autoplay muted playsinline preload="auto" width="1600" height="900"
+            aria-label="五個帶名字的指標把素材放上剪映時間軸，鏡頭拉近到五個指標同時拖動片段，再拉回全景"></video>
+          <p class="show-cap">在指令列輸入：「請用五個滑鼠，幫我把昨天剪的片子在剪映裡重新剪一遍」。五個指標（人聲、音樂、音效、轉場音、點綴音）把素材放上時間軸；拉近的特寫是五個指標同時拖動片段，原速播放。真實 Retina 2× 錄影，前半段已加速。</p>
+        </div>
+        <div class="show-slide" id="show-excel" role="tabpanel" aria-labelledby="show-tab-excel" hidden>
+          <video src="/assets/demo/demo-excel-five-cursors-zh-tw.mp4" poster="/assets/demo/demo-excel-five-cursors-zh-tw.jpg"
+            muted playsinline preload="none" width="1600" height="852"
+            aria-label="五個指標同時在一張 Excel 表裡填入產品、數據、亮點和圖示，最後出現圖表"></video>
+          <p class="show-cap">五個指標同時填一張 Excel 表：產品、數據、亮點、圖示和彙總，最後產生圖表。五個 MCP 用戶端，各管一個指標。真實 Retina 2× 錄影，已加速。</p>
+        </div>
+        <div class="show-slide" id="show-notes" role="tabpanel" aria-labelledby="show-tab-notes" hidden>
+          <video src="/assets/demo/demo-notes-pelican.mp4" poster="/assets/demo/demo-notes-pelican.jpg"
+            muted playsinline preload="none" width="720" height="582"
+            aria-label="在指令列輸入要求後，OpenSkydive 新增一則備忘錄，一筆一筆畫出一隻騎腳踏車的鵜鶘"></video>
+          <p class="show-cap">在指令列輸入 “Open Notes and draw a pelican riding a bicycle”（打開備忘錄，畫一隻騎腳踏車的鵜鶘）。真實錄影，已加速。</p>
+        </div>
+      </figure>
+    </section>
+
+    <section class="clients" aria-labelledby="clients-title">
+      <div class="wrap">
+        <p class="eyebrow" id="clients-title">已完成端對端驗證的用戶端</p>
+        <div class="marquee">
+          <div class="marquee-track">
+            <ul><li><img src="/assets/clients/claude-code.svg" alt="" width="36" height="36" decoding="async">Claude Code</li><li><img src="/assets/clients/deepseek-harness.svg" alt="" width="36" height="36" decoding="async">DeepSeek Harness</li><li><img src="/assets/clients/workbuddy.png" alt="" width="36" height="36" decoding="async">WorkBuddy</li><li><img src="/assets/clients/doubao.png" alt="" width="36" height="36" decoding="async">豆包工作 · Doubao</li><li><img src="/assets/clients/grok-bot.png" alt="" width="36" height="36" decoding="async">Grok Bot</li><li><img src="/assets/clients/opencode.svg" alt="" width="36" height="36" decoding="async">OpenCode</li><li><img src="/assets/clients/oh-my-pi.svg" alt="" width="36" height="36" decoding="async">Oh My Pi</li><li><img src="/assets/clients/openclaw.svg" alt="" width="36" height="36" decoding="async">OpenClaw</li><li><img src="/assets/clients/hermes-agent.png" alt="" width="36" height="36" decoding="async">Hermes Agent</li><li><img src="/assets/clients/cindy.png" alt="" width="36" height="36" decoding="async">Cindy</li></ul>
+            <ul aria-hidden="true"><li><img src="/assets/clients/claude-code.svg" alt="" width="36" height="36" decoding="async">Claude Code</li><li><img src="/assets/clients/deepseek-harness.svg" alt="" width="36" height="36" decoding="async">DeepSeek Harness</li><li><img src="/assets/clients/workbuddy.png" alt="" width="36" height="36" decoding="async">WorkBuddy</li><li><img src="/assets/clients/doubao.png" alt="" width="36" height="36" decoding="async">豆包工作 · Doubao</li><li><img src="/assets/clients/grok-bot.png" alt="" width="36" height="36" decoding="async">Grok Bot</li><li><img src="/assets/clients/opencode.svg" alt="" width="36" height="36" decoding="async">OpenCode</li><li><img src="/assets/clients/oh-my-pi.svg" alt="" width="36" height="36" decoding="async">Oh My Pi</li><li><img src="/assets/clients/openclaw.svg" alt="" width="36" height="36" decoding="async">OpenClaw</li><li><img src="/assets/clients/hermes-agent.png" alt="" width="36" height="36" decoding="async">Hermes Agent</li><li><img src="/assets/clients/cindy.png" alt="" width="36" height="36" decoding="async">Cindy</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo" class="wrap split">
+      <div class="split-text">
+        <p class="eyebrow">背景模式</p>
+        <h2>它在你的視窗後面工作，你繼續打字。</h2>
+        <p>指令列收到 “Use Calculator to work out 12 × 34 + 5, then 365 × 24”（用計算機算 12 × 34 + 5，再算 365 × 24）。計算機在文字編輯視窗後面算完兩道題，文字編輯裡的輸入一刻也沒停。</p>
+        <ul class="ticks">
+          <li>只擷取一個應用程式視窗，而不是整個螢幕。</li>
+          <li>透過輔助使用點擊和輸入，直接送到該應用程式。</li>
+          <li>只有你要求時，才把應用程式切到前景。</li>
+        </ul>
+      </div>
+      <figure class="demo">
+        <video src="/assets/demo/demo-background-calculator.mp4" poster="/assets/demo/demo-background-calculator.jpg"
+          autoplay muted loop playsinline preload="metadata" width="880" height="524"
+          aria-label="計算機算完兩道題，最後顯示 8,760，前面的文字編輯視窗裡文字一直在增加"></video>
+        <figcaption>真實錄影；開始執行之前的部分已加速。</figcaption>
+      </figure>
+    </section>
+
+    <section id="how" class="wrap">
+      <p class="eyebrow">運作方式</p>
+      <h2>一次呼叫，而不是每次點擊一輪模型。</h2>
+      <div class="cards">
+        <article>
+          <h3>一個意圖一次呼叫</h3>
+          <p>只有 <code>observe</code> 和 <code>act</code> 兩個 MCP 工具。一次 <code>act</code> 就能帶上完整計畫：點擊、按鍵、輸入、捲動、拖曳和等待。</p>
+        </article>
+        <article>
+          <h3>本機等待</h3>
+          <p>每一步都在你的 Mac 上檢查：讀取輔助使用文字、比對畫面雜湊，或詢問本機小型視覺模型。不必每次點擊都往返一次 agent。</p>
+        </article>
+        <article>
+          <h3>視覺模型自由選擇</h3>
+          <p>本機 Qwen4、Ollama、LM Studio、vLLM，或任何支援影像輸入的 OpenAI 相容端點。開啟串流輸出後，座標一出來就立即使用。</p>
+        </article>
+        <article>
+          <h3>自研 macOS 核心</h3>
+          <p>一個小巧的輔助應用程式，有自己的「輔助使用」和「螢幕錄製」權限。不依賴其他產品的執行環境、帳號或登入。</p>
+        </article>
+      </div>
+      <dl class="stats">
+        <div><dt>3 <span>vs 7</span></dt><dd>同一任務的模型輪次</dd></div>
+        <div><dt>$0.17 <span>vs $0.43</span></dt><dd>每個任務的費用，無介面模式的 Claude</dd></div>
+        <div><dt>35/35</dt><dd>工具比較中通過的執行次數</dd></div>
+      </dl>
+      <div class="charts">
+        <figure class="chart">
+          <h3>每個意圖一次呼叫 vs 每次點擊一輪模型</h3>
+          <p class="chart-sub">無介面模式的 Claude 執行同一個純像素的計算機任務，各取 4 次執行的中位數，
+            macOS，2026-12-15。越短越好。</p>
+          <ul class="legend">
+            <li class="b-ours"><i></i>OpenSkydive</li>
+            <li class="b-gray"><i></i>逐步式 computer use（截圖、模型、點擊）</li>
+          </ul>
+          <ul class="bars">
+            <li><span class="bars-label">模型輪次</span>
+              <span class="bar b-ours" style="--p:0.429"><i></i>3 輪</span>
+              <span class="bar b-gray" style="--p:1"><i></i>7 輪</span>
+            </li>
+            <li><span class="bars-label">任務耗時</span>
+              <span class="bar b-ours" style="--p:0.856"><i></i>19.6 秒</span>
+              <span class="bar b-gray" style="--p:1"><i></i>22.9 秒</span>
+            </li>
+            <li><span class="bars-label">每個任務的費用</span>
+              <span class="bar b-ours" style="--p:0.395"><i></i>$0.17</span>
+              <span class="bar b-gray" style="--p:1"><i></i>$0.43</span>
+            </li>
+          </ul>
+        </figure>
+        <!-- tools-chart:begin (generated by bench/site.js) -->
+        <figure class="chart">
+          <h3>同一批背景任務，三種 computer use 工具</h3>
+          <p class="chart-sub">每個任務耗時的中位數（毫秒），各跑 5 次，macOS 27，M5 Ultra，2026-12-16。每個結果都經過獨立讀取核對。越短越快。</p>
+          <ul class="legend">
+            <li class="b-ours"><i></i>OpenSkydive</li>
+            <li class="b-gray"><i></i>ChatGPT 應用程式執行環境</li>
+            <li class="b-light"><i></i>agent-desktop（2 萬+ 星）</li>
+          </ul>
+          <ul class="bars">
+            <li><span class="bars-label">計算機：輸入算式</span>
+              <span class="bar b-ours" style="--p:0.071"><i></i>423 毫秒</span>
+              <span class="bar b-gray" style="--p:0.086"><i></i>517 毫秒</span>
+              <span class="bar b-light" style="--p:0.328"><i></i>1970 毫秒</span>
+            </li>
+            <li><span class="bars-label">計算機：點按按鈕</span>
+              <span class="bar b-ours" style="--p:0.023"><i></i>135 毫秒</span>
+              <span class="bar b-gray" style="--p:0.138"><i></i>827 毫秒</span>
+              <span class="bar b-light" style="--p:0.304"><i></i>1826 毫秒</span>
+            </li>
+            <li><span class="bars-label">文字編輯：輸入中文和表情符號</span>
+              <span class="bar b-ours" style="--p:0.016"><i></i>97 毫秒</span>
+              <span class="bar b-gray" style="--p:0.161"><i></i>967 毫秒</span>
+              <span class="bar b-light" style="--p:0.034"><i></i>203 毫秒</span>
+            </li>
+            <li><span class="bars-label">系統設定：讀取一個面板</span>
+              <span class="bar b-ours" style="--p:0.051"><i></i>306 毫秒</span>
+              <span class="bar b-gray" style="--p:0.124"><i></i>744 毫秒</span>
+              <span class="bar b-light" style="--p:0.052"><i></i>309 毫秒</span>
+            </li>
+            <li><span class="bars-label">預覽程式：縮放影像</span>
+              <span class="bar b-ours" style="--p:0.045"><i></i>267 毫秒</span>
+              <span class="bar b-gray" style="--p:0.168"><i></i>1008 毫秒</span>
+              <span class="bar b-light" style="--p:0.263"><i></i>1577 毫秒，5 次通過 3 次</span>
+            </li>
+            <li><span class="bars-label">股市：點按列表項目</span>
+              <span class="bar b-ours" style="--p:0.072"><i></i>434 毫秒</span>
+              <span class="bar b-gray" style="--p:0.15"><i></i>897 毫秒</span>
+              <span class="bar b-light" style="--p:0.203"><i></i>1215 毫秒</span>
+            </li>
+            <li><span class="bars-label">Finder：捲動長列表</span>
+              <span class="bar b-ours" style="--p:0.086"><i></i>513 毫秒</span>
+              <span class="bar b-gray" style="--p:0.985"><i></i>5909 毫秒，5 次通過 4 次</span>
+              <span class="bar b-light" style="--p:0.068"><i></i>407 毫秒</span>
+            </li>
+          </ul>
+          <table class="chart-table">
+            <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT 執行環境</th><th>agent-desktop（2 萬+ 星）</th></tr></thead>
+            <tbody>
+              <tr><th>通過次數</th><td>35/35</td><td>34/35</td><td>33/35</td></tr>
+              <tr><th>3 者中最快</th><td>7 項中 6 項</td><td>0</td><td>7 項中 1 項</td></tr>
+              <tr><th>額外的系統事件監聽</th><td>最多 1</td><td>最多 3</td><td>0</td></tr>
+              <tr><th>移動滑鼠游標 / 切換前景應用程式</th><td>0 / 0</td><td>0 / 0</td><td>0 / 0</td></tr>
+            </tbody>
+          </table>
+        </figure>
+        <!-- tools-chart:end -->
+      </div>
+      <p class="note">在 macOS 上測量：模型輪次 2026-12-15，工具比較 2026-12-16。
+        <a href="/zh-TW/benchmarks.html">測試方法、原始結果和重現方式</a>。</p>
+    </section>
+
+    <section id="start" class="wrap">
+      <p class="eyebrow">快速開始</p>
+      <h2>安裝，然後接入你的 agent。</h2>
+      <p class="muted">在 Mac 上，<a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg">下載 OpenSkydive</a>，拖進「應用程式」後打開：App 會啟動服務，並帶你完成兩項權限授權。在 Windows 10 或 11 上，<a href="https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive-Setup.exe">下載安裝程式</a>並執行：依使用者安裝，不需系統管理員權限，裝好後自動啟動服務。也可以從原始碼執行：</p>
+      <pre><code><span class="c"># 安裝並啟動服務</span>
+git clone https://github.com/Mars-CRM-Agent/OpenSkydive.git && cd OpenSkydive && npm install
+node bin/openskydive.js doctor
+node bin/openskydive.js serve        <span class="c"># http://127.0.0.1:18790/mcp</span>
+
+<span class="c"># 接入 Claude Code（任何 MCP 用戶端的接法都一樣）</span>
+claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp</code></pre>
+      <p class="muted">Codex CLI、Grok CLI、Antigravity 以及任何其他 MCP 用戶端都可以透過 HTTP 或 stdio 接入。
+        <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md#接入-agent">各用戶端的設定方式</a>。</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="/assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT 授權</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/README.zh-TW.md">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive 是獨立的開源專案，與 OpenAI 及本頁提到的任何用戶端都沒有隸屬、背書或關聯關係；這些名稱僅用於標明相容的軟體。</p>
+  </footer>
+  <script src="/theme.js"></script>
+  <script src="/support.js"></script>
+  <script src="/nav.js"></script>
+  <script src="/download.js"></script>
+  <script src="/showcase.js"></script>
+</body>
+</html>

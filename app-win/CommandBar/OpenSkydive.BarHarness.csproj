@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Standalone debug harness for parity capture of Design/, CommandBar/, and Companion/. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>OpenSkydive</RootNamespace>
+    <AssemblyName>OpenSkydive.BarHarness</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.3.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\src\OpenSkydive.Win\Design\**\*.cs" Link="Design\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\src\OpenSkydive.Win\CommandBar\**\*.cs" Exclude="..\src\OpenSkydive.Win\CommandBar\CommandBarHost.cs" Link="CommandBar\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\src\OpenSkydive.Win\Companion\**\*.cs" Link="Companion\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The bar's strings, preferences and registered shortcuts come from the shell. -->
+    <Compile Include="..\src\OpenSkydive.Win\Shell\Loc.cs;..\src\OpenSkydive.Win\Shell\AppPrefs.cs;..\src\OpenSkydive.Win\Shell\Hotkeys.cs" Link="Shell\%(Filename)%(Extension)" />
+    <Content Include="..\src\OpenSkydive.Win\Strings\**\*.resw" Link="Strings\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\src\OpenSkydive.Win\Assets\companion-256.png" Link="Assets\companion-256.png" CopyToOutputDirectory="PreserveNewest" />
+    <Page Include="..\src\OpenSkydive.Win\Design\DesignTokens.xaml" Link="Design\DesignTokens.xaml" />
+  </ItemGroup>
+</Project>

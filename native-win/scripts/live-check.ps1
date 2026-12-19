@@ -78,7 +78,7 @@ function Call($app, $req, $tag) {
 }
 Call '' @{ op = 'health' } 'health' | Out-Null
 $i = 0
-foreach ($app in $Apps) {
+foreach ($app in ($Apps | ForEach-Object { $_ -split "," })) {
   $i++
   $t = "a$i"
   Call $app @{ op = 'window'; app = $app } "$t-window" | Out-Null

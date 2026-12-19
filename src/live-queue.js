@@ -64,7 +64,7 @@ export function holderOf(dir = QUEUE_DIR) {
   return null;
 }
 
-function tryHold(dir, name, ticket) {
+export function tryHold(dir, name, ticket) {
   const tmp = join(dir, `.hold-${name}`);
   writeFileSync(tmp, JSON.stringify({ ...ticket, ticket: name }));
   try { linkSync(tmp, join(dir, HOLDER)); return true; } catch (e) { if (e.code !== "EEXIST") throw e; return false; } finally { try { unlinkSync(tmp); } catch { /* gone */ } }
@@ -128,18 +128,32 @@ const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
 
 // `openskydive queue`: with no command, print the queue; with one, run it holding the queue (for a
 // sequence the scripts do not queue themselves, such as `openskydive queue -- sh -c "a && b"`).
-export async function queueCommand(args, { dir = QUEUE_DIR } = {}) {
-  const cmd = args[0] === "--" ? args.slice(1) : args;
+// `--app <app>` (repeatable; a bundle id or .app on macOS, an image name, .exe path or AUMID on
+// Windows, keyed as `openskydive trust` keys it) approves that app for the run and starts it in the
+// background once the queue is held (macOS `open -g`; on Windows the helper starts it, without
+// activating it, on the run's first observe or act), and revokes the approvals this run added when
+// the command exits, so a live run outside test/e2e-*.js needs no hand `trust allow` or revoke trap.
+export async function queueCommand(args, { dir = QUEUE_DIR, approvals, launch, os = platform } = {}) {
+  const apps = [];
+  let rest = args;
+  while (rest[0] === "--app" && rest[1]) {
+    try { apps.push(os.appId(rest[1])); } catch (e) { console.error(`openskydive queue: ${e.message}`); return 2; }
+    rest = rest.slice(2);
+  }
+  const cmd = rest[0] === "--" ? rest.slice(1) : rest;
   if (!cmd.length) {
+    if (apps.length) { console.error("openskydive queue: --app needs a command after --"); return 2; }
     const h = holderOf(dir);
     const q = listQueue(dir).filter((t) => t.name !== h?.ticket);
     if (!h && !q.length) console.log("live queue: empty");
     [...(h ? [h] : []), ...q].forEach((t, i) => console.log(`${t === h ? "running" : `waiting ${h ? i : i + 1}`}  pid ${t.pid}  since ${t.at}  ${short(t.label)}  (${t.cwd})`));
     return 0;
   }
-  const { spawn } = await import("node:child_process");
+  const { spawn, execFileSync } = await import("node:child_process");
   // The wrapper outlives its child: signals go to the child, and the ticket goes when the child exits.
   const release = await enterLiveQueue(cmd.join(" "), { dir, signals: false });
+  const unapprove = apps.length ? await approveApps(apps, approvals, launch ?? os.startInBackground ?? ((id) => execFileSync("open", ["-g", "-b", id]))) : null;
+  if (unapprove?.refused) { unapprove(); release(); return 2; }
   const child = spawn(cmd[0], cmd.slice(1), { stdio: "inherit" });
   const forward = (sig) => child.kill(sig);
   for (const sig of SIGNALS) process.on(sig, forward);
@@ -147,6 +161,23 @@ export async function queueCommand(args, { dir = QUEUE_DIR } = {}) {
     child.on("error", (e) => { console.error(`openskydive queue: ${e.message}`); ok(127); });
     child.on("exit", (c, sig) => ok(c ?? 128 + (constants.signals[sig] ?? 0)));
   });
+  unapprove?.();
   release();
   return code;
+}
+
+// Approve and start the apps of `--app`; returns the cleanup that revokes what this run added.
+async function approveApps(apps, path, launch) {
+  const { approve, listApproved, revoke } = await import("./executor/approvals.js");
+  const before = new Set(listApproved(path));
+  const added = [];
+  const cleanup = () => { for (const id of added.splice(0)) try { revoke(id, path); } catch { /* best effort */ } };
+  for (const id of apps) {
+    if (before.has(id)) continue;
+    if (!approve(id, path)) { console.error(`openskydive queue: ${id} is high-risk and is never approved`); cleanup.refused = true; return cleanup; }
+    added.push(id);
+  }
+  const started = apps.map((id) => launch(id)).every((r) => r !== false);
+  console.log(`openskydive queue: apps ${apps.join(", ")} approved and ${started ? "started" : "left for the helper to start in the background"}${added.length ? `; ${added.join(", ")} revoked on exit` : ""}`);
+  return cleanup;
 }

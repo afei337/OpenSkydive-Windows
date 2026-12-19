@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Background computer-use comparison: the same tasks through each executor backend, imported
 // directly (never through the service on port 18790).
-//   node bench/compare/run.js [--backend chatgpt,native,agent-desktop] [--task name,...] [--skip name,...] [--reps 3] [--keep-cursor] [--results <dir>]
+//   node bench/compare/run.js [--backend chatgpt,native,agent-desktop] [--task name,...] [--skip name,...] [--reps 3] [--keep-cursor] [--results <dir>] [--fresh]
 //   node bench/compare/run.js --start-cursor   (once: start the throwaway Cursor profile; it takes focus)
 // Per task and backend it records success by independent readback, latency per operation,
 // pointer, front app and key window before/after, event taps during and after, processes left
@@ -18,6 +18,8 @@ import { TASKS_A } from "./tasks-a.js";
 import { TASKS_B } from "./tasks-b.js";
 import { listApproved, revoke } from "../../src/executor/approvals.js";
 import { enterLiveQueue } from "../../src/live-queue.js";
+import { scrub } from "./scrub.js";
+import { stamp } from "./stamp.js";
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
 const backends = arg("backend", "chatgpt").split(",");
@@ -141,7 +143,7 @@ if (process.argv.includes("--start-cursor")) {
 // each row stamped with the run it came from.
 function merge(backend, res) {
   for (const r of res.rows) r.runAt = res.at;
-  if (!res.rows.length) return res;
+  if (!res.rows.length || process.argv.includes("--fresh")) return res; // --fresh: publish one run only
   let old = null;
   try { old = JSON.parse(readFileSync(new URL(`${backend}.json`, RESULTS), "utf8")); } catch { return res; }
   const ran = new Set(res.rows.filter((r) => r.status !== "skipped").map((r) => r.task));
@@ -156,8 +158,12 @@ try {
   for (const b of backends) {
     if (!BACKENDS[b]) { say(`unknown backend ${b}`); continue; }
     const res = await runBackend(b);
+    // A backend that did not start keeps its published results: an empty run must never replace them.
+    if (res.unavailable) { say(`${b}: unavailable, results/${b}.json left as it was`); process.exitCode = 1; continue; }
     res.host = { macos: await run("sw_vers", ["-productVersion"]), log: log.splice(0).slice(-200) };
-    writeFileSync(new URL(`${b}.json`, RESULTS), `${JSON.stringify(merge(b, res), null, 1)}\n`);
+    res.stamp = await stamp();
+    // Results are published: scrub app names, paths and the executor log before writing.
+    writeFileSync(new URL(`${b}.json`, RESULTS), `${JSON.stringify(scrub(merge(b, res)), null, 1)}\n`);
     const pass = res.rows.filter((r) => r.status === "pass").length;
     say(`${b}: ${pass}/${res.rows.length} passed; results/${b}.json`);
   }

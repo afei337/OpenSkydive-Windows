@@ -4,9 +4,27 @@
   "description": "Intent-level, background computer use for any AI agent: one MCP call per intent, local waits, pluggable local/open/streaming vision models.",
   "type": "module",
   "license": "MIT",
-  "bin": { "openskydive": "bin/openskydive.js" },
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node test/run.js", "serve": "node bin/openskydive.js serve", "doctor": "node bin/openskydive.js doctor" },
-  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.2" },
-  "files": ["bin", "src", "README.md", "LICENSE", "NOTICE.md"]
+  "bin": {
+    "openskydive": "bin/openskydive.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node test/run.js",
+    "bench": "node bench/public.js",
+    "serve": "node bin/openskydive.js serve",
+    "doctor": "node bin/openskydive.js doctor"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ]
 }

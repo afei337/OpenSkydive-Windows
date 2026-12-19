@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AppNames, foregroundPath } from "../src/executor/native/apps.js";
-import { resolveWindowsAppPath } from "../src/platform/win32.js";
 
 const FIND = 'ASN:0x0-0x351250f-"Tray": ASN:0x0-0x355054d-"剪映专业版": ASN:0x0-0x355254f-"剪映专业版":';
 const INFO = {
@@ -28,15 +27,14 @@ test("one process, names and paths pass through", async () => {
   assert.equal(foregroundPath("ASN:0x0-0x1-x:", []), null);
 });
 
-test("Windows App Paths aliases resolve to the registered executable", async () => {
-  const names = new AppNames({ winPaths: (name) => (name.toLowerCase() === "excel" ? "C:\\Office\\et.exe" : name) });
-  assert.equal(await names.resolve("Excel"), "C:\\Office\\et.exe");
-  assert.equal(await names.resolve("Notepad"), "Notepad");
-});
-
-test("resolveWindowsAppPath reads App Paths from reg query output", () => {
-  const out = "\r\nHKEY_LOCAL_MACHINE\\...\\App Paths\\testalias.exe\r\n    (Default)    REG_SZ    C:\\Apps\\testalias.exe\r\n";
-  const p = resolveWindowsAppPath("testalias", { runSync: () => out });
-  assert.match(p, /testalias\.exe$/i);
-  assert.match(p, /Apps/i);
+test("several Foreground copies of one id go to the helper by id, not the first one listed", async () => {
+  // A debug-port browser copy listed before the user's own: list order says nothing about intent.
+  const find = 'ASN:0x0-0x1-"Google Chrome": ASN:0x0-0x2-"Google Chrome": ASN:0x0-0x3-"Google Chrome":';
+  const info = {
+    "0x0-0x1": 'bundle path="/Users/x/Applications/Debug 9225.app"\n type="Foreground"',
+    "0x0-0x2": 'bundle path="/Applications/Google Chrome.app"\n type="Foreground"',
+    "0x0-0x3": 'bundle path="/Users/x/Library/Caches/headless/Google Chrome.app"\n type="BackgroundOnly"',
+  };
+  const names = new AppNames({ exec: async (args) => (args[0] === "find" ? find : info[args.at(-1).replace("ASN:", "")]) });
+  assert.equal(await names.resolve("com.google.Chrome"), "com.google.Chrome");
 });

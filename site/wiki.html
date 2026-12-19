@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Wiki &amp; Feature Guide: Virtual Cursors, Permissions, Voice &amp; MCP · OpenSkydive</title>
+  <meta name="description" content="Official OpenSkydive Wiki: how background mode and virtual agent cursors work, macOS and Windows permissions, command bar shortcuts, voice input, MCP clients and troubleshooting.">
+  <link rel="canonical" href="https://openskydive.bot/wiki.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/wiki.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/wiki.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/wiki.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/wiki.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <meta property="og:title" content="OpenSkydive Wiki &amp; Feature Guide">
+  <meta property="og:description" content="How virtual cursors, background control, permissions, shortcuts, voice models and multi-agent MCP work in OpenSkydive.">
+  <meta property="og:image" content="https://openskydive.bot/assets/openskydive-512.png">
+  <meta property="og:url" content="https://openskydive.bot/wiki.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/openskydive-512.png">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+  <style>
+    .wiki-toc { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .wiki-toc a { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--muted); text-decoration: none; }
+    .wiki-toc a:hover { color: var(--text); border-color: var(--text); }
+    .wiki-table { max-width: 900px; }
+    .wiki-table td:first-child, .wiki-table th:first-child { text-align: left; color: var(--text); font-weight: 600; }
+    .wiki-table td, .wiki-table th { text-align: left; }
+    .faq dt { font-weight: 650; margin-top: 26px; }
+    .faq dd { margin: 6px 0 0; color: var(--muted); max-width: 780px; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        "inLanguage": "en",
+        "mainEntity": [
+          { "@type": "Question", "name": "I granted all permissions, why can I not see OpenSkydive's cursor?",
+            "acceptedAnswer": { "@type": "Answer", "text": "OpenSkydive's virtual cursor appears only while an agent is actively executing an operation step and fades out a few seconds after (your real system pointer never moves). After toggling Accessibility or Screen Recording on macOS, quit and reopen OpenSkydive once. If you drive OpenSkydive from an external MCP client, keep the OpenSkydive desktop app running so it can draw the cursor overlay." } },
+          { "@type": "Question", "name": "Does OpenSkydive need ChatGPT or Codex installed?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. OpenSkydive uses its own bundled native helper (OpenSkydiveNative.app on macOS, openskydive-native.exe on Windows) and needs no ChatGPT or Codex app, account or sign-in." } },
+          { "@type": "Question", "name": "Can several AI agents or cursors work at the same time?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Multiple MCP clients or an act_together call in the command bar run concurrently in per-app lanes, each with its own coloured, named cursor on screen." } },
+          { "@type": "Question", "name": "Why did OpenSkydive refuse to control my browser or terminal?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Browsers, password managers and terminals are blocked from automated control by default for safety. The local service also listens only on 127.0.0.1 and refuses browser Origin requests." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="./"><img src="assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="./#how">How it works</a>
+        <a href="./#start">Get started</a>
+        <a href="wiki.html" aria-current="page">Wiki</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="context-hub.html">Context hub</a>
+        <a href="pricing.html">Pricing</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="Language: English" title="Language: English"><span class="lang-code">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/wiki.html" hreflang="en" lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh-CN/wiki.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/wiki.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">Console</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="eyebrow">OpenSkydive Wiki</p>
+      <h1>Every feature, clearly explained.<br><span class="accent">From cursors to MCP.</span></h1>
+      <p class="lede">This guide covers how OpenSkydive operates apps in the background, when virtual agent cursors appear, how to set up permissions, shortcuts, voice models and MCP clients, and how to troubleshoot common issues.</p>
+      <nav class="wiki-toc" aria-label="Wiki sections">
+        <a href="#modes">Background &amp; active mode</a>
+        <a href="#cursors">Virtual cursors</a>
+        <a href="#permissions">Permissions &amp; setup</a>
+        <a href="#bar">Command bar &amp; voice</a>
+        <a href="#mcp">Multi-agent MCP</a>
+        <a href="#faq">Troubleshooting FAQ</a>
+      </nav>
+    </section>
+
+    <section id="modes" class="wrap">
+      <p class="eyebrow">Execution modes</p>
+      <h2>Background by default. Foreground only when you ask.</h2>
+      <div class="cards">
+        <article><h3>Background mode (default)</h3><p>Captures only the target window, clicks through accessibility actions or window-targeted pointer events, and types directly into that process. Your own pointer and front app never move.</p></article>
+        <article><h3>Active mode (on request)</h3><p>Say "bring Calculator to the front" and OpenSkydive activates the app so you can watch every step. Agents never steal focus on their own.</p></article>
+        <article><h3>Documented exceptions</h3><p>Canvas drawing (<code>draw</code>) uses the real mouse and restores your cursor afterwards. Inactive Electron editors may briefly take focus (&lt;1 s). WeChat on macOS runs in the foreground.</p></article>
+        <article><h3>Local waits, one call</h3><p>An agent sends a whole plan in one <code>act</code> call; OpenSkydive checks accessibility text, frame hashes or a small local vision model on your machine without extra model turns.</p></article>
+      </div>
+    </section>
+
+    <section id="cursors" class="wrap">
+      <p class="eyebrow">Virtual agent cursors</p>
+      <h2>When the cursor appears — and why you might not see it.</h2>
+      <p class="muted" style="max-width:760px">Each active agent gets a coloured on-screen virtual cursor with its name tag. It appears <strong>only while an agent is actively executing an <code>act</code> step</strong> and fades out automatically about 3.5 seconds after the last step (1.8 seconds when a command-bar run finishes). Your real mouse never moves.</p>
+      <table class="chart-table wiki-table">
+        <thead><tr><th>Check</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>1. Idle state</td><td>Granting permissions alone does not show a cursor. Press <code>Ctrl+Space</code> or run a task from an MCP client to trigger an <code>act</code> step.</td></tr>
+          <tr><td>2. Permissions just enabled</td><td>After toggling Accessibility or Screen Recording in macOS System Settings, quit OpenSkydive completely and reopen it once.</td></tr>
+          <tr><td>3. Driving via external MCP</td><td>Keep the OpenSkydive desktop app running so it subscribes to <code>/events</code> and renders the virtual cursor overlay.</td></tr>
+          <tr><td>4. Model or decider missing</td><td>In Settings → Model configure a vision/planner model, or attach a decider (<code>openskydive claude</code> / <code>openskydive antigravity</code>).</td></tr>
+          <tr><td>5. Restricted app</td><td>Browsers, password managers and terminals are blocked by default for safety. Test with Calculator or Notes first.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="permissions" class="wrap">
+      <p class="eyebrow">Permissions &amp; platforms</p>
+      <h2>Its own native helper. No ChatGPT or Codex required.</h2>
+      <div class="cards">
+        <article><h3>Accessibility (macOS)</h3><p>Lets <code>OpenSkydiveNative.app</code> read UI elements and click or type in background apps without moving your pointer.</p></article>
+        <article><h3>Screen Recording (macOS)</h3><p>Lets OpenSkydive capture the target app's single window via ScreenCaptureKit, even behind other windows.</p></article>
+        <article><h3>Microphone (optional)</h3><p>Used only while you speak into the command bar. Local models (Whisper, SenseVoice, Parakeet) transcribe on device.</p></article>
+        <article><h3>Windows 11</h3><p>Ships with its desktop app and Rust <code>native-win</code> executor. Win32, Explorer and XAML run in the background; Chromium/Electron apps report <code>needs-focus</code>.</p></article>
+      </div>
+      <p class="muted" style="max-width:760px;margin-top:16px">Tip: if OpenSkydive is missing from a macOS System Settings privacy list, drag the app tile from the onboarding helper directly into the list and switch it on. Reopen permissions anytime via <code>openskydive://permissions</code>.</p>
+    </section>
+
+    <section id="bar" class="wrap">
+      <p class="eyebrow">Command bar, voice &amp; settings</p>
+      <h2>Type, speak, steer live — and change settings in place.</h2>
+      <ul class="ticks">
+        <li><strong>Open or close:</strong> <code>Ctrl+Space</code> (macOS default) or click the Dock icon. Change shortcuts in Settings → General.</li>
+        <li><strong>Speak a task:</strong> tap Left Control to start talking, or hold Left Control while talking. Download local voice models (Whisper, SenseVoice, Parakeet) and edit vocabulary replacements in Settings → Voice.</li>
+        <li><strong>Steer or stop:</strong> send a new message while a task runs to steer it immediately; press <code>Ctrl+Option+Esc</code> to stop at any time.</li>
+        <li><strong>In-place controls:</strong> ask the command bar to open settings, resize the bar, or switch language (English, 简体中文, 繁體中文) without hunting through menus.</li>
+        <li><strong>Built-in self-knowledge:</strong> ask the command bar directly about OpenSkydive's own features, cursors, permissions or shortcuts — it reads this same official documentation via <code>product_docs</code>.</li>
+      </ul>
+    </section>
+
+    <section id="mcp" class="wrap">
+      <p class="eyebrow">Multi-agent MCP &amp; safety</p>
+      <h2>One local queue for every AI agent.</h2>
+      <ul class="ticks">
+        <li><strong>Connect over HTTP or stdio:</strong> <code>http://127.0.0.1:18790/mcp</code> or <code>openskydive mcp</code>. Verified with Claude Code, DeepSeek Harness, WorkBuddy, Doubao, Grok Bot, OpenCode, Oh My Pi, OpenClaw, Hermes Agent, Cindy and Antigravity.</li>
+        <li><strong>Multi-cursor parallelism:</strong> tasks on different apps and pointer-only plans on one app run concurrently, each with its own named cursor (e.g. five cursors in CapCut or Excel).</li>
+        <li><strong>Any OpenAI-compatible model + Gemini Live:</strong> use local Qwen4, Ollama, LM Studio, vLLM, llama.cpp or hosted gateways; Gemini Live streams changed frames at up to 1 fps.</li>
+        <li><strong>Safe by default:</strong> binds only to <code>127.0.0.1</code>, refuses browser <code>Origin</code> headers, supports <code>OPENSKYDIVE_TOKEN</code>, and never approves browsers, terminals or password managers.</li>
+      </ul>
+    </section>
+
+    <section id="faq" class="wrap">
+      <p class="eyebrow">Troubleshooting FAQ</p>
+      <h2>Common questions</h2>
+      <dl class="faq">
+        <dt>I granted all permissions, why can I not see OpenSkydive's cursor?</dt>
+        <dd>OpenSkydive's virtual cursor appears only while an agent is actively executing an operation step and fades out a few seconds after (your real system pointer never moves). After toggling Accessibility or Screen Recording on macOS, quit and reopen OpenSkydive once. If you drive OpenSkydive from an external MCP client, keep the OpenSkydive desktop app running so it can draw the cursor overlay.</dd>
+        <dt>Does OpenSkydive need ChatGPT or Codex installed?</dt>
+        <dd>No. OpenSkydive uses its own bundled native helper (<code>OpenSkydiveNative.app</code> on macOS, <code>openskydive-native.exe</code> on Windows) and needs no ChatGPT or Codex app, account or sign-in.</dd>
+        <dt>Can several AI agents or cursors work at the same time?</dt>
+        <dd>Yes. Multiple MCP clients or an <code>act_together</code> call in the command bar run concurrently in per-app lanes, each with its own coloured, named cursor on screen.</dd>
+        <dt>Why did OpenSkydive refuse to control my browser or terminal?</dt>
+        <dd>Browsers, password managers and terminals are blocked from automated control by default for safety. The local service also listens only on <code>127.0.0.1</code> and refuses browser <code>Origin</code> requests.</dd>
+        <dt>How do I diagnose a setup problem?</dt>
+        <dd>Run <code>openskydive doctor</code> in Terminal to inspect the native executor, permission status and configured model. If you still need help, click the support button on this page or email <code>support@openskydive.bot</code> with your OS version and doctor output.</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+      connected to OpenAI or any client named on this page; their names identify compatible software only.</p>
+  </footer>
+  <script src="theme.js"></script>
+  <script src="nav.js"></script>
+  <script src="support.js"></script>
+</body>
+</html>

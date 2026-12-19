@@ -1,0 +1,127 @@
+<!-- OpenSkydive design tokens for Windows. Merged by App.xaml; views consume them via ThemeResource or DesignTheme.Brush. -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="SkydiveCanvasBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SkydiveSurfaceBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SkydiveSidebarBrush" Color="#F4F4F6" />
+            <SolidColorBrush x:Key="SkydiveSidebarSeparatorBrush" Color="#D0D0D0" />
+            <SolidColorBrush x:Key="SkydiveElevatedBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SkydiveSubtleBrush" Color="#FAFAFB" />
+            <SolidColorBrush x:Key="SkydiveGroupedBrush" Color="#F2F2F7" />
+            <SolidColorBrush x:Key="SkydiveSettingsBrush" Color="#F1F2F6" />
+            <SolidColorBrush x:Key="SkydiveSheetBrush" Color="#F2F2F7" />
+            <SolidColorBrush x:Key="SkydiveFieldBrush" Color="#F1F2F6" />
+            <SolidColorBrush x:Key="SkydiveControlBrush" Color="#F7F7F7" />
+            <SolidColorBrush x:Key="SkydiveControlHoverBrush" Color="#0D000000" />
+            <SolidColorBrush x:Key="SkydiveSegmentMutedBrush" Color="#1F767680" />
+            <SolidColorBrush x:Key="SkydiveMenuHoverBrush" Color="#0F000000" />
+            <SolidColorBrush x:Key="SkydiveMenuSeparatorBrush" Color="#14000000" />
+
+            <SolidColorBrush x:Key="SkydiveTextPrimaryBrush" Color="#171719" />
+            <SolidColorBrush x:Key="SkydiveTextSecondaryBrush" Color="#6E6E73" />
+            <SolidColorBrush x:Key="SkydiveTextTertiaryBrush" Color="#AEAEB2" />
+            <SolidColorBrush x:Key="SkydiveTextPlaceholderBrush" Color="#8A8F98" />
+
+            <SolidColorBrush x:Key="SkydiveBorderDefaultBrush" Color="#E5E5EA" />
+            <SolidColorBrush x:Key="SkydiveBorderStrongBrush" Color="#D1D1D6" />
+
+            <SolidColorBrush x:Key="SkydiveAccentBrush" Color="#007AFF" />
+            <SolidColorBrush x:Key="SkydiveAccentWashBrush" Color="#1A007AFF" />
+            <SolidColorBrush x:Key="SkydiveStatusSuccessBrush" Color="#169B35" />
+            <SolidColorBrush x:Key="SkydiveErrorBrush" Color="#F33342" />
+            <SolidColorBrush x:Key="SkydiveGlassPopupTextBrush" Color="#000000" />
+            <SolidColorBrush x:Key="SkydiveGlassPopupSecondaryBrush" Color="#45454B" />
+            <SolidColorBrush x:Key="SkydiveGlassPopupActionFillBrush" Color="#29787880" />
+
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SkydiveBorderDefaultBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SkydiveBorderDefaultBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="SkydiveBorderDefaultBrush" />
+            <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="SkydiveCanvasBrush" Color="#121212" />
+            <SolidColorBrush x:Key="SkydiveSurfaceBrush" Color="#1C1C1E" />
+            <SolidColorBrush x:Key="SkydiveSidebarBrush" Color="#1C1C1E" />
+            <SolidColorBrush x:Key="SkydiveSidebarSeparatorBrush" Color="#38383A" />
+            <SolidColorBrush x:Key="SkydiveElevatedBrush" Color="#323234" />
+            <SolidColorBrush x:Key="SkydiveSubtleBrush" Color="#2C2C2E" />
+            <SolidColorBrush x:Key="SkydiveGroupedBrush" Color="#121212" />
+            <SolidColorBrush x:Key="SkydiveSettingsBrush" Color="#121212" />
+            <SolidColorBrush x:Key="SkydiveSheetBrush" Color="#2C2C2E" />
+            <SolidColorBrush x:Key="SkydiveFieldBrush" Color="#2C2C2E" />
+            <SolidColorBrush x:Key="SkydiveControlBrush" Color="#2C2C2E" />
+            <SolidColorBrush x:Key="SkydiveControlHoverBrush" Color="#1AFFFFFF" />
+            <SolidColorBrush x:Key="SkydiveSegmentMutedBrush" Color="#1F767680" />
+            <SolidColorBrush x:Key="SkydiveMenuHoverBrush" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="SkydiveMenuSeparatorBrush" Color="#14FFFFFF" />
+
+            <SolidColorBrush x:Key="SkydiveTextPrimaryBrush" Color="#F2F2F7" />
+            <SolidColorBrush x:Key="SkydiveTextSecondaryBrush" Color="#AEAEB2" />
+            <SolidColorBrush x:Key="SkydiveTextTertiaryBrush" Color="#8E8E93" />
+            <SolidColorBrush x:Key="SkydiveTextPlaceholderBrush" Color="#8E8E93" />
+
+            <SolidColorBrush x:Key="SkydiveBorderDefaultBrush" Color="#38383A" />
+            <SolidColorBrush x:Key="SkydiveBorderStrongBrush" Color="#38383A" />
+
+            <SolidColorBrush x:Key="SkydiveAccentBrush" Color="#0A84FF" />
+            <SolidColorBrush x:Key="SkydiveAccentWashBrush" Color="#290A84FF" />
+            <SolidColorBrush x:Key="SkydiveStatusSuccessBrush" Color="#34C759" />
+            <SolidColorBrush x:Key="SkydiveErrorBrush" Color="#FF453A" />
+            <SolidColorBrush x:Key="SkydiveGlassPopupTextBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SkydiveGlassPopupSecondaryBrush" Color="#D1D1D6" />
+            <SolidColorBrush x:Key="SkydiveGlassPopupActionFillBrush" Color="#52787880" />
+
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SkydiveBorderDefaultBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SkydiveBorderDefaultBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="SkydiveBorderDefaultBrush" />
+            <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <SolidColorBrush x:Key="SkydiveActionBrush" Color="#007AFF" />
+    <SolidColorBrush x:Key="SkydiveActionDeleteBrush" Color="#FF383C" />
+    <SolidColorBrush x:Key="SkydiveActionCompleteBrush" Color="#34C759" />
+    <SolidColorBrush x:Key="SkydiveCommandBarGlassBrush" Color="#C7292929" />
+
+    <FontFamily x:Key="SkydiveFont">Segoe UI Variable Text, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="SkydiveDisplayFont">Segoe UI Variable Display, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="SkydiveCodeFont">Cascadia Mono, Consolas, monospace</FontFamily>
+
+    <CornerRadius x:Key="SkydiveRadius4">4</CornerRadius>
+    <CornerRadius x:Key="SkydiveRadius8">8</CornerRadius>
+    <CornerRadius x:Key="SkydiveRadius12">12</CornerRadius>
+    <CornerRadius x:Key="SkydiveRadius16">16</CornerRadius>
+    <CornerRadius x:Key="SkydiveRadius20">20</CornerRadius>
+    <CornerRadius x:Key="SkydiveRadius24">24</CornerRadius>
+    <CornerRadius x:Key="SkydiveRadius28">28</CornerRadius>
+    <CornerRadius x:Key="SkydiveRadiusPill">999</CornerRadius>
+
+    <Style x:Key="SkydiveTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource SkydiveFont}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="20" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{ThemeResource SkydiveTextPrimaryBrush}" />
+    </Style>
+    <Style x:Key="SkydiveTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource SkydiveTextStyle}">
+        <Setter Property="FontFamily" Value="{StaticResource SkydiveDisplayFont}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="LineHeight" Value="30" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="SkydiveSubheadingStyle" TargetType="TextBlock" BasedOn="{StaticResource SkydiveTextStyle}">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="LineHeight" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="SkydiveCaptionStyle" TargetType="TextBlock" BasedOn="{StaticResource SkydiveTextStyle}">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="LineHeight" Value="20" />
+        <Setter Property="Foreground" Value="{ThemeResource SkydiveTextSecondaryBrush}" />
+    </Style>
+</ResourceDictionary>

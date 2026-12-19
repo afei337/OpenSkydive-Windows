@@ -1,182 +1,402 @@
-# OpenSkydive Windows
+<p align="center"><img src="design/icon/OpenSkydive-1024.png" width="128" height="128" alt="OpenSkydive icon"></p>
 
-### Windows 桌面 AI 助手：托盘、HUD、全局快捷键、语音听写、后台控制与真实鼠标画图
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
 
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue)]()
-[![Version](https://img.shields.io/badge/version-0.2.0-green)]()
-[![License](https://img.shields.io/badge/license-MIT-purple)]()
+<p align="center"><b>macOS</b> (available) · <b>Windows 11</b> (preview) · MCP computer use for any AI agent</p>
 
-OpenSkydive Windows 是基于 [OpenSkydive](https://github.com/Mars-CRM-Agent/OpenSkydive) 的 Windows 优先版本，把 AI Agent 接到真实桌面上：后台观察和操作应用、用真实鼠标在画图里绘图，并通过托盘、HUD、全局快捷键和本地语音听写完成任务。
+<p align="center"><img src="docs/images/demo-jianying-five-cursors-en.gif" width="720" alt="Five named cursors place clips on the CapCut timeline; the view pushes in on all five dragging clips at once, then pulls back"><br><sub>Said to the command bar: “Use five mouse cursors to edit yesterday’s video in CapCut”. Five cursors (Voice, Music, SFX, Transitions, Accents) put the clips on one timeline; the close-up shows all five dragging at once, at real speed. A real Retina 2× recording; the first part is sped up.</sub></p>
 
-原 macOS 说明保留在 [README-macOS.md](README-macOS.md)，Windows 安装与排障细节见 [WINDOWS-INSTALL.md](WINDOWS-INSTALL.md)。
+<p align="center"><img src="docs/images/demo-excel-five-cursors-en.gif" width="720" alt="Five cursors fill one Excel sheet at once with products, figures, highlights and icons, then a chart appears"><br><sub>Five cursors fill one Excel sheet at the same time: Products, Figures, Highlights, Icons and Totals, then a chart. Five MCP clients, one cursor each. A real Retina 2× recording, sped up.</sub></p>
 
-## Windows 版功能
+<p align="center"><img src="docs/images/demo-notes-pelican.gif" width="720" alt="The command bar takes &quot;Open Notes and draw a pelican riding a bicycle&quot;; OpenSkydive opens a note and draws the picture stroke by stroke"><br><sub>Typed into the command bar: “Open Notes and draw a pelican riding a bicycle”. A real recording, sped up.</sub></p>
 
-| 功能 | 说明 |
+<p align="center"><b>Reproduce these demos:</b> <a href="docs/reproduce-demos.md">step-by-step guide</a> (install, the exact prompts, a five-cursor Excel script)</p>
+
+# OpenSkydive
+
+**Platforms:** macOS (available) and Windows 11 (preview); Linux is planned. Details in
+[Supported platforms](#supported-platforms).
+
+**Fast computer use for any AI agent.** Agents get one MCP call for each intent, waits run on the
+local machine, and every action happens in the background. Vision runs on any model you choose: a
+local model, an open-weight model, or a streaming one.
+
+Most computer-use agents spend one model turn per action: screenshot, think, click, screenshot again.
+OpenSkydive keeps that loop on your machine. The agent sends a whole plan, such as "click these three
+buttons, then wait until the display says 56". OpenSkydive runs the plan and checks each step
+locally: it reads accessibility text, compares frame hashes, or asks a small local vision model. It
+returns once, with timings and the final state.
+
+> OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+> connected to OpenAI. See [NOTICE.md](NOTICE.md).
+
+## Features
+
+- **One call per intent.** Two MCP tools, `observe` and `act`. One `act` call carries a whole plan:
+  clicks, keys, typing, scrolling, dragging, drawing and waits.
+- **Local waits.** OpenSkydive checks each step on your machine. It reads accessibility text, compares
+  frame hashes or asks a small local vision model, with no model round trip per click.
+- **Vision on the model you choose.** Any OpenAI-compatible endpoint with image input: local Qwen4,
+  Ollama, LM Studio, vLLM, llama.cpp or a hosted gateway. With streaming, a click target is used as
+  soon as its coordinates arrive.
+- **Its own macOS executor.** It needs only Accessibility and Screen Recording. No ChatGPT or Codex
+  app, account or sign-in.
+- **A macOS app (preview).** Menu bar and Dock, permission onboarding, settings and a command bar
+  (Ctrl+Space opens and closes it by default). Type or speak an instruction, in English or Chinese:
+  tap Left Control anywhere to start talking, or hold it while you talk. Ctrl+Option+Esc stops a run. All three
+  keys can be changed in Settings.
+- **A built-in agent.** The command bar runs its own planner on a local or open model. It streams its
+  progress; you can steer it with a new message or stop it at any moment.
+- **Live video into Gemini Live.** With a Gemini Live model, the window the agent works on streams into
+  the model session while the run works, so the model sees the app change as it acts.
+- **Safe defaults.** The service listens only on `127.0.0.1`, and its agent endpoints refuse browser
+  requests. Browsers, password managers and terminals are never approved for control.
+  `OPENSKYDIVE_TOKEN` adds a bearer token.
+
+## Highlights
+
+### Background mode (default)
+
+The agent works in an app behind your windows while you keep typing in yours. OpenSkydive captures
+one app window, not your whole screen. It clicks and types through the accessibility tree and posts
+pointer events to that app only, so your pointer and your front app never move. Every MCP call
+(`observe`, `act`) and every built-in agent run starts in this mode.
+
+### Active mode (foreground, on request)
+
+Ask for an app in front ("bring Calculator to the front", "把计算器切到前台") and the agent brings it
+forward, launching it if needed, so you can watch every step. The agent never chooses this on its
+own: an unrequested switch is refused and the work stays in the background. A new message replans;
+the stop key ends the run. In both modes a cursor companion glides to each step's target with a
+caption, while your real pointer stays where it is.
+
+### Live video (Gemini Live)
+
+With a Gemini Live model as the built-in agent's planner (`agent.realtime`, see
+[docs/built-in-agent.md](docs/built-in-agent.md)), OpenSkydive streams the app window the agent works on
+into the model session for the whole run. The macOS helper holds one ScreenCaptureKit stream of that window
+and sends a frame whenever the picture changed, at most one a second (the Live API's limit), so the model
+sees what happens between and during its actions without asking for screenshots. A frame costs about 25 ms
+instead of about 100 ms for a fresh capture, and a still window sends none. The stream ends with the run. On
+a picture whose text appears only in the image, the agent read it 9 times in 10 with live video and never
+without. Live video needs a Live model: chat models, local Qwen4 included, get a screenshot per request instead.
+
+### Multi-agent access
+
+Any MCP client connects over HTTP (`http://127.0.0.1:18790/mcp`) or stdio (`openskydive mcp`).
+Nine clients have been connected and checked end to end; see [Supported platforms](#supported-platforms).
+Several agents can work at the same time:
+
+- One queue orders every agent's requests, with a lane per app. Requests on different apps run at
+  the same time. On one app, pointer-only plans share the lane, and typing, keys or element indices
+  get the app to themselves.
+- Foreground actions (`draw` with the real mouse, bringing an app or Settings to the front) run one at a
+  time across the whole host. Background work waits while one runs, then continues in its lanes.
+- A plan that clicks element indices another agent's read has since renumbered is refused before it
+  runs, with a request to observe again.
+- `openskydive mcp` forwards every call to the service while the service runs, so stdio agents
+  share the same queue. `openskydive queue` shows who runs and who waits.
+- Each agent gets its own on-screen cursor with its name.
+- Settings → Connected agents lists every client with its calls, failures and last call.
+- The command bar can hand its decisions to an attached agent, such as a Claude Code session
+  ([guide](docs/clients/claude-code-channel.md)). The built-in planner is the fallback.
+
+## Speed against traditional computer use
+
+Traditional computer use spends one model turn on every action: take a screenshot, think, click,
+take another screenshot. OpenSkydive takes the whole intent in one call and checks each step on the
+Mac. On the same task, Claude needed fewer than half the turns and less than half the cost:
+
+<p align="center"><img src="docs/charts/agent-loop.en.svg" width="900" alt="Model turns 3 vs 7, task time 19.6 s vs 22.9 s, cost $0.17 vs $0.43"></p>
+
+### Compared with other computer-use tools
+
+Each step is fast as well. The same seven background tasks ran through three tools in one session,
+5 times each, and an independent readback checked every result
+([harness](bench/compare/), [raw results](bench/compare/results/tools/), [method and how to rerun it](docs/benchmarks.md): `npm run bench`):
+
+- **OpenSkydive**, with its own kernel.
+- **The computer-use runtime inside the ChatGPT desktop app**, which LCU and the cc-computer skill
+  also drive.
+- **[agent-desktop](https://github.com/vercel-labs/agent-desktop)** (20k+ GitHub stars), the most-starred standalone open-source computer-use CLI on GitHub, in its headless mode.
+
+<p align="center"><img src="docs/charts/tools-speed.en.svg" width="900" alt="Per-task time for OpenSkydive, the ChatGPT app runtime and agent-desktop"></p>
+
+| | OpenSkydive | ChatGPT app runtime | agent-desktop (20k+ ★) |
+|---|---|---|---|
+| Runs passed | 35/35 | 34/35 | 33/35 |
+| Fastest of the three (7 tasks) | 6 | 0 | 1 (Finder scroll) |
+| Pointer moved or front app changed | never | never | never |
+| Extra system event taps while working | 0 to 1 | 0 to 3 | 0 |
+| Click on a pixel point | in the background | in the background | headless window-relative click; drag, hover and wheel need `--headed`, which moves the pointer |
+| Find a target described in words | built in (`locate_click`, any vision model) | no, the agent's model reads the screenshot | no, the agent reads the tree |
+| Needs | its own helper app | the ChatGPT desktop app | the CLI |
+
+With a model in the loop the gap holds. Four models (Claude Opus 5.5, Claude Sonnet 5.5, GPT-6.3 Astra, Gemini 4 Neon)
+each did three everyday tasks 3 times through OpenSkydive and through the two most-starred open-source desktop
+computer-use tools an agent can drive over MCP: [agent-desktop](https://github.com/vercel-labs/agent-desktop) (20k+ GitHub stars) and [Cua Driver](https://github.com/trycua/cua) (30k+). All 108 runs passed the independent check. Median per
+task: OpenSkydive 12.2 s and 21,857 tokens, agent-desktop 18.9 s and 73,378 tokens, Cua Driver 38.8 s and 228,887 tokens.
+agent-desktop was faster with Gemini 4 Neon; every row is on the [benchmarks page](https://openskydive.bot/benchmarks.html#agents).
+
+## Our own kernel: real background control
+
+OpenSkydive does not drive another product's runtime: its macOS kernel is written in this
+repository (`native/`, Swift). It runs as a small helper app, `OpenSkydiveNative.app`, with its own
+Accessibility and Screen Recording grants, and it talks to the service over a local socket.
+
+- **Sees one window.** It reads the target app's accessibility tree and captures that one window
+  with ScreenCaptureKit. No capture stream stays open, and the window can be covered by others.
+- **Clicks without the pointer.** It presses elements through accessibility actions. For a pixel
+  target it posts the mouse event straight to the app's process, tagged with the window and the
+  point inside it. The event reaches a covered window, or one on another Space, and your pointer
+  does not move.
+- **Types into the app, not the keyboard.** Keys and Unicode text go to the target process, so
+  Chinese and emoji arrive intact while you keep typing elsewhere.
+- **Leaves no trace.** Every operation must leave the front app, the key window and the pointer as
+  they were. An operation that would need focus fails instead of taking it. In the comparison runs
+  the count of system event taps stayed the same during OpenSkydive's tasks (one run saw one extra
+  tap, which five reruns did not reproduce; the count is system-wide); the ChatGPT runtime added up
+  to six while it worked.
+
+Two exceptions are documented in [native-executor.md](docs/native-executor.md): an inactive Electron
+code editor takes focus for under a second and gets it back, and drawing on a canvas uses the real
+mouse only when you ask for a picture.
+
+## Product interface
+
+Background mode. The command bar (Ctrl+Space) gets "Use Calculator to work out 12 × 34 + 5, then
+365 × 24". OpenSkydive works Calculator behind the TextEdit window, and typing in TextEdit goes on
+the whole time. A real recording; the part before the run is sped up.
+
+<p align="center">
+  <img src="docs/images/demo-background-calculator.gif" width="880" alt="Calculator works through both sums and ends at 8,760 while text keeps appearing in the TextEdit window in front">
+</p>
+
+Close-up of the drawing at the top: each stroke of the pelican, 2.5 times real speed.
+
+<p align="center">
+  <img src="docs/images/demo-pointer-closeup.gif" width="480" alt="The pointer draws the bicycle wheels, the frame and the pelican one stroke at a time">
+</p>
+
+Settings: shortcuts, the model provider and the agents connected to the service.
+
+<p align="center">
+  <img src="docs/images/settings-general.png" width="32%" alt="Settings, General tab">
+  <img src="docs/images/settings-model.png" width="32%" alt="Settings, Model tab">
+  <img src="docs/images/settings-agents.png" width="32%" alt="Settings, Agents tab">
+</p>
+
+## Supported platforms
+
+| Operating system | Status |
 |---|---|
-| 托盘桌面壳 | 常驻系统托盘，提供打开指令栏、显示/隐藏 HUD、停止任务、语音听写、设置、引导和更新检查 |
-| HUD 实时面板 | 通过 SSE 显示规划状态、工具调用、执行步骤、流式文本和最终结果，完成后自动隐藏 |
-| 指令栏 | 全局快捷键打开，输入自然语言后回车发送，Esc 隐藏 |
-| 全局快捷键 | 默认 `Ctrl+Space` 指令栏、`Ctrl+Alt+Esc` 停止、`Ctrl+Alt+Space` 语音听写，均可在设置中修改 |
-| 语音听写 | 默认麦克风录音 + 语音活动检测 + 本地 Whisper small 中文转写，识别文本自动进入指令栏 |
-| 后台电脑控制 | Windows helper 使用 UI Automation、窗口捕获、后台输入控制计算器、记事本、画图等应用 |
-| 真实鼠标画图 | `draw_begin/check/chunk/end` 协议，按截图像素绘制折线，校验画布、拒绝控件/文本/标题栏，恢复前台与光标 |
-| 三页设置 | 通用（快捷键、HUD、仓库、自启、麦克风）、模型（provider/baseUrl/model/坐标约定/API Key）、代理（规划器、速度、decider、记忆、常驻指令） |
-| 首次运行引导 | 检查服务、`doctor` 执行器、UI Automation、窗口捕获、麦克风隐私、语音模型和快捷键状态 |
-| 检查更新 | 托盘读取 GitHub 最新 Release，发现新版本后弹窗确认再下载更新包，不静默替换 |
+| macOS | Available: service, MCP endpoint, native executor; menu-bar app and command bar in preview |
+| Windows 11 | Preview: service, MCP endpoint and native executor (`native-win/`, [contract](docs/windows-executor.md)); classic Win32, Explorer and XAML apps in the background; Chromium and Electron apps answer `needs-focus`; no desktop app yet |
+| Linux | Planned, behind the same executor interface (`src/executor/`) |
 
-## 实测结果
+| Agent | Kind | Status |
+|---|---|---|
+| Claude Code | Terminal agent | Verified 2026-12-15, benchmarked |
+| DeepSeek Harness (`dsh`) | Terminal agent | Verified 2026-12-15 |
+| WorkBuddy | Desktop app | Verified 2026-12-15 |
+| 豆包工作 / Doubao | Desktop app | Verified 2026-12-15 |
+| Grok Bot | Desktop app, cloud agent | Verified 2026-12-15 |
+| OpenCode | Open-source terminal agent | Verified 2026-12-16 |
+| Oh My Pi (`omp`) | Open-source terminal agent | Verified 2026-12-16 |
+| OpenClaw | Open-source agent | Verified 2026-12-16 |
+| Hermes Agent | Open-source agent | Verified 2026-12-16 |
+| Cindy | Open-source desktop app | Verified 2026-12-16 |
+| Codex CLI, Grok CLI, Antigravity | Terminal agent, agent IDE | Standard MCP config |
+| Any other MCP client | HTTP or stdio | Open protocol |
 
-- Rust helper 单元测试：**26 项通过**
-- Node 测试：**208 项通过、0 失败、3 项 macOS 专属跳过**
-- 计算器端到端验收：**7 项通过、0 失败**（`test/e2e-win.js`）
-- Windows 绘制端到端验收：**7 项通过、0 失败**（`test/draw-win.js`）
-- 语音听写实测：中文语音被 Whisper 识别为“在画图里画一个太阳。”，进入指令栏并发送后，Agent 在画图中画出圆形和 16 条光芒
-- 视觉验证截图：[docs/paint-sun-voice-test.png](docs/paint-sun-voice-test.png)
+Configuration lines for each client are in [Connect an agent](#connect-an-agent).
 
-## 快速开始（Windows）
+## Measured (macOS, M5 Ultra, 2026-12-15)
 
-### 1. 环境要求
+| What | Result |
+|---|---|
+| Headless Claude, same pixel-only task (4 runs each) | median 3 turns vs 7, $0.17 vs $0.43, 19.6 s vs 22.9 s against step-by-step computer use |
+| Local grounding (Qwen4-35B-A3B on oMLX, 20 buttons) | 20/20 hits; streaming median 557 ms, non-streaming 692 ms |
+| AX plan (key + type + wait) through the app service | about 1 s |
+| Built-in agent on Calculator through `POST /agent` (10 runs each, display checked independently) | local Qwen4 9/10, median 5.0 s, 4 turns; Gemma 4 26B on Google's gateway 10/10, median 19.9 s; Gemini Live (realtime, optional) 10/10, median 2.9 s, 2 turns; steer and stop pass on all three |
+| Multi-target grounding, 6 buttons on one frame | one call 1143 ms, parallel 1302 ms, sequential 2103 ms; 30/30 agreement |
 
-- Windows 10 或 Windows 11
-- Node.js 20 或更高版本
-- Rust 稳定版工具链与 MSVC 或 MinGW 链接器（编译 `native-win` helper 需要）
-- Python 3.10 或更高版本（语音听写需要；安装 `sounddevice`、`numpy`、`faster-whisper`）
-- .NET Framework 4.8（Windows 10/11 自带，用于编译托盘 HUD）
+## Architecture
 
-### 2. 安装依赖
+```
+agents (Claude Code, Codex, Grok, Antigravity, DeepSeek Harness, any MCP client)
+   │  MCP over HTTP: http://127.0.0.1:18790/mcp   (or stdio: openskydive mcp)
+   ▼
+HUD (macOS app) ── POST /agent, /agent/steer, /agent/stop · GET /events (SSE)
+   ▼
+OpenSkydive app service ── per-app lanes + host-wide desk for the front ── js_reset after every request
+   ├─ Agent: planner loop on any tool-calling chat model; streams, interrupts, steers
+   ├─ Engine: plans, local waits (ax_contains / ax_absent / screen_changed / vision)
+   ├─ Executor: background capture and input (macOS today)
+   └─ Vision: any OpenAI-compatible model; streaming with early stop
+```
+
+- **Executor.** The default macOS executor is OpenSkydive's own helper, `OpenSkydiveNative.app` (inside
+  OpenSkydive.app; `native/`): Accessibility tree, single-window ScreenCaptureKit capture, AX actions, keys and
+  Unicode text posted to the target app, and background pointer events, without moving the pointer or the
+  front app. It needs no ChatGPT or Codex. The optional `chatgpt` backend (`OPENSKYDIVE_EXECUTOR=chatgpt`)
+  drives the computer-use runtime shipped with the ChatGPT desktop app instead; it starts that runtime directly from the installed app (signed by OpenAI; `chatgptApp` in the config
+  file or `OPENSKYDIVE_CHATGPT_APP` names another copy; see NOTICE.md). Install the ChatGPT desktop app with
+  its defaults; no ChatGPT or Codex sign-in, Codex activation or Codex CLI is needed. Each request is one turn that
+  ends natively, so no event tap or capture stream outlives it, and text with Chinese or
+  other non-keyboard characters is pasted in plain text runs. An app a task names is approved automatically;
+  browsers, password managers and terminals never are. `openskydive trust allow|revoke|list` manages
+  approvals by hand. A Linux backend is planned behind the same interface
+  (`src/executor/`).
+- **Vision.** Any endpoint that speaks Chat Completions with image input works. With
+  `stream: true`, a grounding answer is used as soon as its coordinate pair closes, and generation
+  stops there.
+
+## Quick start
+
+On a Mac (macOS 14 or later), [download OpenSkydive.dmg](https://github.com/Mars-CRM-Agent/OpenSkydive/releases/latest/download/OpenSkydive.dmg) (the newest release, signed and notarized;
+openskydive.bot offers it to Mac visitors), drag OpenSkydive to Applications and open it: the app runs the service
+on `http://127.0.0.1:18790/mcp` and asks for Accessibility and Screen Recording. From source:
+
+```sh
+git clone https://github.com/Mars-CRM-Agent/OpenSkydive.git && cd OpenSkydive && npm install
+npm link                                # puts the `openskydive` command on PATH
+node bin/openskydive.js doctor          # executor and vision provider reachable?
+node bin/openskydive.js serve           # app service on http://127.0.0.1:18790/mcp
+node test/e2e-http.js                   # end-to-end check on Calculator (macOS)
+```
+
+On Windows 11, build the helper once, then run the same commands from your desktop session (not over SSH: a
+non-interactive session sees no windows) at normal integrity. The config lives in `%APPDATA%\OpenSkydive\config.json`,
+logs and state in `%LOCALAPPDATA%\OpenSkydive`.
 
 ```powershell
-git clone https://github.com/afei337/OpenSkydive-Windows.git OpenSkydive
-cd OpenSkydive
-npm ci
-
-# 编译 Windows 原生 helper
-cd native-win
-cargo build --release
-cd ..
-
-# 编译托盘、HUD、语音与设置桌面壳
-cmd /c windows-shell\build.cmd
-
-# 可选：注册 openskydive.cmd 命令
-npm link
+cd native-win; cargo build --release; cd ..   # native-win\target\release\openskydive-native.exe
+node bin/openskydive.js doctor                # helper, desktop session, integrity level, UIA and capture probes
+node test/e2e-win.js                          # end-to-end check on Calculator (Windows)
 ```
 
-如果使用 GitHub Releases 中的 Windows 更新包，解压后确保 `native-win\target\release\openskydive-native.exe` 和 `windows-shell\bin\OpenSkydiveHud.exe` 存在即可。
+## Connect an agent
 
-### 3. 配置模型
+| Agent | Registration |
+|---|---|
+| Claude Code | `claude mcp add --transport http openskydive http://127.0.0.1:18790/mcp` |
+| Codex CLI | `~/.codex/config.toml`: `[mcp_servers.openskydive]` with `url = "http://127.0.0.1:18790/mcp"` |
+| Grok CLI | `~/.grok/config.toml`: `[mcp_servers.openskydive]` with `url = "http://127.0.0.1:18790/mcp"` |
+| Antigravity | `~/.gemini/config/mcp_config.json`: `"openskydive": {"url": "http://127.0.0.1:18790/mcp"}` |
+| DeepSeek Harness (`dsh`) | `~/.dsh/cordis.patch.yml`: insert a `@deepseek-ai/dsh-mcp-client` entry with `transport: streamable-http` and `url: http://127.0.0.1:18790/mcp` ([guide](docs/clients/deepseek-harness.md)) |
+| OpenCode | `~/.config/opencode/opencode.json`: `mcp.servers.openskydive` with `"type": "remote"` and `"url": "http://127.0.0.1:18790/mcp"` ([guide](docs/clients/opencode.md)) |
+| Orca | Install the plugin [mars-crm-agent.openskydive](https://github.com/Mars-CRM-Agent/openskydive-orca) from the community catalog; it adds `openskydive` for every agent Orca launches ([guide](docs/clients/orca.md)) |
+| Oh My Pi (`omp`) | `~/.omp/agent/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}` ([guide](docs/clients/oh-my-pi.md)) |
+| OpenClaw | `openclaw mcp add openskydive --url http://127.0.0.1:18790/mcp --transport streamable-http` (saves `mcp.servers.openskydive` in `~/.openclaw/openclaw.json`) ([guide](docs/clients/openclaw.md)) |
+| Hermes Agent | `~/.hermes/config.yaml`: `mcp_servers.openskydive` with `url: "http://127.0.0.1:18790/mcp"` and header `X-OpenSkydive-Client: hermes-agent` ([guide](docs/clients/hermes-agent.md)) |
+| Cindy (desktop) | Settings → Tools → External tools → Add MCP server: HTTP, `http://127.0.0.1:18790/mcp` (or ask Cindy to open the form) ([guide](docs/clients/cindy.md)) |
+| WorkBuddy (desktop) | `~/.workbuddy-ai/mcp.json`: `"openskydive": {"type": "http", "url": "http://127.0.0.1:18790/mcp"}`, then Trust it under Custom connectors ([guide](docs/clients/workbuddy.md)) |
+| 豆包工作 / Doubao (desktop) | 插件 · 技能 → 添加 → 新建自定义连接器: HTTP, `http://127.0.0.1:18790/mcp` ([guide](docs/clients/doubao.md)) |
+| Grok Bot (desktop) | No local connector (its connectors run on Grok's servers); it calls the endpoint with curl through "Execution on this computer" ([guide](docs/clients/grok-bot.md)) |
+| Any stdio-only client | command `node /path/to/OpenSkydive/bin/openskydive.js mcp` |
 
-配置文件位于 `%APPDATA%\OpenSkydive\config.json`。最小示例：
+Set `OPENSKYDIVE_TOKEN` to require `Authorization: Bearer <token>` on the HTTP endpoint.
 
-```json
-{
-  "provider": "agent2api-gpt",
-  "providers": [{
-    "name": "agent2api-gpt",
-    "baseUrl": "http://127.0.0.1:3071/v1",
-    "model": "gpt-6.2-sol",
-    "apiKeyEnv": "AGENT2API_KEY",
-    "convention": "pixels",
-    "stream": true,
-    "canDraw": true
-  }],
-  "agent": { "provider": "agent2api-gpt", "speed": "balanced" },
-  "executor": { "backend": "native" }
-}
-```
+## Models
 
-任何支持图像输入和工具调用的 OpenAI 兼容 Chat Completions 服务都可以接入；不要把密钥直接写入仓库。
+Any OpenAI-compatible endpoint with image input works: local Qwen4 on oMLX (measured), Ollama,
+OpenRouter and others. Configuration, coordinate conventions and examples: [docs/models.md](docs/models.md).
 
-### 4. 启动
+## Account and plans (optional)
 
-```powershell
-.\windows-start.cmd       # 后台启动 OpenSkydive 服务
-.\windows-hud.cmd         # 启动托盘、HUD、快捷键和语音听写
-.\windows-settings.cmd    # 直接打开设置窗口
-openskydive.cmd doctor    # 检查执行器、窗口捕获和视觉模型
-```
+OpenSkydive needs no account. Signing in (Settings > Account > "Sign in with the website") adds:
 
-默认快捷键：`Ctrl+Space` 指令栏、`Ctrl+Alt+Esc` 停止、`Ctrl+Alt+Space` 语音听写。
+| Feature | What it does |
+|---|---|
+| Hosted model | A monthly plan runs the agent on our hosted vision model: no API key, no local model |
+| Log upload | Sends the service log, the `doctor` report and versions to support, after a sheet that lists every file; keys and tokens are removed and screenshots are never sent |
+| Long-term memory | Off until turned on: your requests and finished tasks are kept in your account and given to the agent on every Mac you sign in to |
+| Support chat | Ask support from the app |
 
-## 使用示例
+You sign in with a MarsDataAI account in your browser; the app keeps only a device token, which signing out
+revokes. Plans are monthly: Starter US$1.9 (¥12.9), Pro US$26.9 (¥179) and Max US$100 (¥669). Every plan has the
+same features and differs only in usage: 190, 2,690 and 10,000 free hosted-model credits every month
+and 1 GB, 20 GB and 100 GB of cloud storage for memory, skills and support logs; see <https://openskydive.bot/pricing.html>.
+Connecting an agent over MCP is free on every plan and uses no credits. The sign-in flow and server
+API are in [docs/account.md](docs/account.md).
 
-```powershell
-# 命令行发送自然语言指令
-.\windows-agent.cmd "打开计算器，清零后计算 17+25，并确认显示 42"
+## Tools
 
-# 让 Agent 在画图中绘制
-.\windows-agent.cmd "打开画图，用画笔在画布上画一个简单的笑脸，不要保存。"
-```
+- `observe {app, screenshot?, ocr?}`: full accessibility tree, with element indices for `act`. When the tree
+  has no content (WeChat, canvases) it adds the window's text, recognized on the Mac, with click pixels.
+- `act {app, steps, until?, timeout_ms?, screenshot?, static_layout?}`: steps run in order. Each step is
+  `{click: index | [x, y]}`, `{type}`, `{key}`, `{scroll: {target, direction, pages}}`,
+  `{drag}`, `{strokes}`, `{draw}`, `{locate_click: description}` or `{wait: condition}`. A condition is `{ax_contains}`, `{ax_absent}`,
+  `{screen_changed: true}` or `{vision: question}`. Always follow a `locate_click` with a wait: vision
+  answers are leads, not proof.
+- WeChat. Mac WeChat 4.x logged the account out ("For account security, log in again.") 0.65 s after
+  a key posted to its process in the background, and logging back in needs the phone. The same input
+  posted as HID events with WeChat in front sent messages and kept the session. So a WeChat plan runs
+  in the foreground (`src/frontplan.js`, `src/executor/front-input.js`): at its first input step
+  WeChat comes to the front; each click, key and paste is posted only while WeChat is still the front
+  app; text goes in through the clipboard (one cmd+V, so an input method does not take it as pinyin);
+  afterwards the clipboard, the pointer and the previous front app come back. Such a plan takes only
+  `{click: [x, y]}`, `{locate_click}`, `{type}`, `{key}` and `{wait}`; any other step refuses
+  it before anything runs (`src/keyguard.js`). macOS only; elsewhere WeChat stays read-only.
+  WeChat can also block every screenshot of its windows (it sets their sharing type to none), so
+  nothing on screen tells which chat is open. A chat opened as its own window (double-click it in
+  the chat list) is titled with the chat's name: `observe` lists those titles, and
+  `act {app: "WeChat", window: "<title>", steps}` sends text and keys to that window only, after
+  checking before every key that the window still has that title (`src/wintitles.js`). Such a
+  plan takes only `{type}`, `{key}` and `{wait}`.
+- Drawing. `{strokes: [[[x, y], ...], ...]}` drags in the background, which PencilKit canvases (Notes
+  drawings, Markup, Freeform) take as taps. `{draw: [[[x, y], ...], ...]}` draws the same polylines,
+  in window screenshot pixels, with the real mouse: the app comes to the front, each line is posted
+  as HID events (`src/executor/pen.js`), then the pointer and the previous front app come back. Use
+  it only when the user asks for a picture; a delegated run refuses it otherwise.
 
-也可以在托盘点击“打开指令栏”或按 `Ctrl+Space`，输入或通过语音听写填入指令后按 Enter。
+## Built-in agent
 
-### 语音听写模型
+The HUD sends a plain-language instruction and OpenSkydive carries it out itself (`src/agent/`). A
+planner loop runs on any OpenAI-compatible chat model with tool calling: local Qwen4 on oMLX by
+default, or Ollama, LM Studio, vLLM, llama.cpp or a hosted open-model gateway.
 
-语音脚本位于 `windows-shell/voice_transcribe.py`，默认读取 `D:\Apps\whisper-models\faster-whisper-small`。模型文件包括 `config.json`、`model.bin`、`tokenizer.json`、`vocabulary.txt`。可通过环境变量覆盖：
+- **Streaming throughout.** Model text streams to the HUD. Each tool call runs the moment its
+  arguments are complete, while the model is still writing the next one.
+- **Interrupt and steer.** A new message cancels the running model stream and the running step, then
+  the agent replans with it. Stop ends the run within milliseconds.
+- **Small tools, strict schemas.** `observe`, `click` (element index, description or pixels),
+  `type_text`, `press_key`, `scroll`, `wait_for` and `open_app` each map to one engine plan. The
+  arguments are validated before anything runs. Every result lists what changed on screen since the
+  model last looked.
+- **Its own settings on request.** "Open settings" ("打开设置界面") without another app named means
+  OpenSkydive's own Settings window: the planner gets `open_settings` once the user mentions settings,
+  and an attached Claude Code decider has it too. It opens `openskydive://settings`.
+- **A command bar sized by voice.** "把这个输入框变小一点" or "make the bar bigger" scales the command
+  bar, its answer card and task rows in proportion, text and size together, and keeps the size. The
+  planner gets `resize_bar` once the user speaks about size; it opens `openskydive://scale`. In the bar,
+  ⌘- / ⌘= / ⌘0 do the same, and Settings › General has a slider (70% to 160%).
+- **Front only on request.** `activate_app` brings an app to the front. The model is offered it only
+  after the user asks for that in words ("bring Calculator to the front", "把计算器切到前台"); otherwise
+  every app stays in the background and an unrequested call is refused.
+- **Drawing needs a planner that can design a figure.** Once the user asks for a picture ("画", "draw",
+  "sketch"), a hosted planner gets the `draw` tool and a note on how to draw. A local planner does
+  not: it answers that drawing needs Claude deciding the command bar (`openskydive claude`) or a
+  hosted model. A provider's `canDraw` overrides this.
+- **Success comes only from tool results.** A turn without tool calls is the answer. Text the model
+  writes is never treated as an action.
 
-- `OPENSKYDIVE_VOICE_INPUT`：指定 sounddevice 输入设备索引
-- `OPENSKYDIVE_VOICE_WAV`：指定 WAV 文件做自动化测试（正常使用不要设置）
+The HTTP API, its events, the agent settings and multi-target grounding are described in
+[docs/built-in-agent.md](docs/built-in-agent.md).
 
-## 设置与引导
+## Roadmap
 
-托盘“设置...”包含三页：
+- [ ] macOS app: menu bar, permission onboarding, settings, the service under the app's own signature
+- [ ] Control HUD: hotkey-summoned "talk or type" bar, listening state, stop, interrupt and steer, cursor companion
+- [x] Built-in agent loop for the HUD on configurable local, open or streaming models
+- [x] Multi-target grounding in one request
+- [x] Native macOS executor without the ChatGPT app (default; Electron apps still to do)
 
-- **通用**：三个全局快捷键、GitHub 仓库（`owner/repo`，用于检查更新）、HUD 自动隐藏秒数、开机自动启动、语音/麦克风设置、重启服务
-- **模型**：模型服务、Base URL、模型名称、坐标约定、API Key 环境变量、流式返回、允许绘制
-- **代理**：规划器模型、速度、任务决策器、记忆模型、最大轮数、实时语音开关、常驻指令、清空 Agent 记忆
+## Contributing
 
-Windows 没有 macOS 的屏幕录制、辅助功能和输入监控授权。首次运行会打开“权限与设备引导”，检查 OpenSkydive 服务、`doctor` 执行器、麦克风隐私、语音模型和快捷键状态。
+Outside contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
-## 更新方式
+## License
 
-GitHub 不会把新版本自动推送到已经下载或部署的副本，需要用户主动更新：
-
-### 方式 A：Git 源码更新
-
-```powershell
-git pull
-npm ci
-cd native-win
-cargo build --release
-cd ..
-cmd /c windows-shell\build.cmd
-.\windows-stop.cmd
-.\windows-start.cmd
-.\windows-hud.cmd
-```
-
-### 方式 B：托盘检查更新
-
-在“设置 → 通用”填写 GitHub 仓库 `owner/repo`，例如 `yourname/OpenSkydive-Windows`。点击托盘“检查更新...”会读取 GitHub 最新 Release：
-
-1. 当前已是最新版时提示无需更新；
-2. 发现新版本时显示版本号和 Release Notes；
-3. 只有用户点击确认后才下载 Release 中的 Windows ZIP 更新包；
-4. 下载后打开所在文件夹，由用户解压覆盖或按说明更新，不会静默替换正在运行的程序。
-
-仓库使用 `v*` 标签和 GitHub Actions 自动构建 Windows Release。发布新版本示例：
-
-```powershell
-# 修改 VERSION、package.json、Cargo.toml 和 HUD AppVersion 后提交、打标签
-git tag v0.2.1
-git push origin main --tags
-```
-
-## 目录结构
-
-```text
-bin/                         Node 服务入口
-src/                         服务、Agent、执行器与 MCP 接口
-native-win/                  Windows Rust 原生 helper（UIA、截图、输入、draw）
-windows-shell/               Windows 托盘、HUD、指令栏、语音听写与三页设置
-scripts/                     Windows 启停与打包脚本
-test/                        单元测试与 Windows 端到端测试
-.github/workflows/           Windows Release 自动构建
-WINDOWS-INSTALL.md           安装、配置、限制与实测说明
-README-macOS.md              上游 macOS 说明
-```
-
-## 与上游的关系
-
-本项目基于 MIT 许可的 [Mars-CRM-Agent/OpenSkydive](https://github.com/Mars-CRM-Agent/OpenSkydive)，保留上游 `LICENSE` 和 `NOTICE.md`，并新增 Windows 后台执行器、真实鼠标绘制、托盘/HUD、全局快捷键、语音听写、三页设置和更新检查。上游贡献者和版权信息归原项目所有。
+MIT. See [LICENSE](LICENSE).

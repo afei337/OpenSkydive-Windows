@@ -4,7 +4,8 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { platform } from "../src/platform/index.js";
+import { platform, darwin } from "../src/platform/index.js";
+import { win32Platform } from "../src/platform/win32.js";
 import { HELD_ENV, HOLDER, SHARED_HELD_ENV, enterLiveQueue, holderOf, listQueue, queueCommand, startOf } from "../src/live-queue.js";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "osd-queue-"));
@@ -128,4 +129,49 @@ test("a ticket stamped earlier but written later waits for the holder", async ()
   await b;
   const start = Number(readFileSync(out, "utf8").split("\n")[0].split(" ")[2]);
   assert.ok(start >= freed, `B started ${freed - start} ms before A released`);
+});
+
+test("queue --app approves and starts apps for the run and revokes only what it added", async () => {
+  const dir = scratch();
+  const approvals = join(scratch(), "approvals.json");
+  writeFileSync(approvals, JSON.stringify({ approvedBundleIdentifiers: ["com.example.kept"] }));
+  const launched = [];
+  const seen = join(scratch(), "seen");
+  const probe = `require("fs").writeFileSync(${JSON.stringify(seen)}, require("fs").readFileSync(${JSON.stringify(approvals)}, "utf8"))`;
+  const code = await queueCommand(["--app", "com.example.kept", "--app", "com.example.new", "--", process.execPath, "-e", probe], { dir, approvals, launch: (id) => launched.push(id), os: darwin });
+  assert.equal(code, 0);
+  assert.deepEqual(launched, ["com.example.kept", "com.example.new"]);
+  assert.deepEqual(JSON.parse(readFileSync(seen, "utf8")).approvedBundleIdentifiers, ["com.example.kept", "com.example.new"]);
+  assert.deepEqual(JSON.parse(readFileSync(approvals, "utf8")).approvedBundleIdentifiers, ["com.example.kept"]);
+  assert.deepEqual(listQueue(dir), []);
+});
+
+test("queue --app refuses a high-risk app and runs nothing", async () => {
+  const dir = scratch();
+  const approvals = join(scratch(), "approvals.json");
+  const launched = [];
+  const code = await queueCommand(["--app", "com.apple.Terminal", "--", process.execPath, "-e", "process.exit(0)"], { dir, approvals, launch: (id) => launched.push(id), os: darwin });
+  assert.equal(code, 2);
+  assert.deepEqual(launched, []);
+  assert.deepEqual(listQueue(dir), []);
+});
+
+test("queue --app on Windows keys apps as trust does and leaves the start to the helper", async () => {
+  const dir = scratch();
+  const approvals = join(scratch(), "approvals.json");
+  const os = win32Platform({ env: {}, home: "C:\\Users\\u", user: "u" });
+  const seen = join(scratch(), "seen");
+  const probe = `require("fs").writeFileSync(${JSON.stringify(seen)}, require("fs").readFileSync(${JSON.stringify(approvals)}, "utf8"))`;
+  const log = console.log;
+  const said = [];
+  console.log = (m) => said.push(m);
+  let code;
+  try {
+    code = await queueCommand(["--app", "C:\\Windows\\System32\\Notepad.EXE", "--app", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App", "--", process.execPath, "-e", probe], { dir, approvals, os });
+  } finally { console.log = log; }
+  assert.equal(code, 0);
+  assert.deepEqual(JSON.parse(readFileSync(seen, "utf8")).approvedBundleIdentifiers, ["notepad.exe", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"]);
+  assert.deepEqual(JSON.parse(readFileSync(approvals, "utf8")).approvedBundleIdentifiers, []);
+  assert.match(said.join("\n"), /left for the helper to start in the background/);
+  assert.equal(await queueCommand(["--app", "a/b?c", "--", process.execPath, "-e", "0"], { dir, approvals, os }), 2);
 });

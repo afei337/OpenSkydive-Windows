@@ -7,7 +7,15 @@
 // target in frame pixels when the step has one (the HUD's cursor companion moves there).
 import { shiftStep } from "./shift.js";
 import { stateFor } from "./state.js";
-import { keyboardRefusal } from "./keyguard.js";
+import { keyboardRefusal, needsFront } from "./keyguard.js";
+import { canFront, frontPlan } from "./frontplan.js";
+import { fillStep } from "./sheet.js";
+import { isSheetStep, sheetStep } from "./sheetwrite.js";
+import { isQuitStep, quitStep } from "./quit.js";
+import { isJianyingStep, jianyingStep } from "./jianying/step.js";
+import { elementTargets, modifiersOf, penLines } from "./stepargs.js";
+
+export { penLines };
 
 const q = (v) => JSON.stringify(v);
 // Warm executor kernel overhead is ~3-13 ms/call; 12 code points per chunk keeps overhead
@@ -56,23 +64,6 @@ function preview(text) {
 
 // A step for a result: draw and strokes steps carry hundreds of points, so they are counted instead.
 const brief = (step) => ("draw" in step || "strokes" in step ? { ["draw" in step ? "draw" : "strokes"]: `${(step.draw ?? step.strokes)?.length ?? 0} stroke(s)` } : step);
-
-// A draw step's polylines: at least one line of two or more [x, y] points, at most 8000 points.
-export function penLines(v) {
-  const pt = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n));
-  const lines = Array.isArray(v) ? v.filter((l) => Array.isArray(l) && l.length > 1 && l.every(pt)) : [];
-  if (!lines.length) throw new Error("draw needs polylines: [[[x, y], [x, y], ...], ...] in window screenshot pixels");
-  if (lines.reduce((n, l) => n + l.length, 0) > 8000) throw new Error("draw takes at most 8000 points per step");
-  return lines;
-}
-
-// A click or drag step's modifiers ["cmd", "shift", "alt", "ctrl"], or undefined.
-function modifiersOf(step) {
-  const m = step.modifiers;
-  if (m == null) return undefined;
-  if (!Array.isArray(m) || m.some((k) => !/^(cmd|command|super|meta|shift|alt|option|opt|ctrl|control)$/i.test(k))) throw new Error("modifiers must be a list of cmd, shift, alt, ctrl");
-  return m;
-}
 
 export class Engine {
   constructor(executor, vision, { pollMs = 250, typeChunkSize = DEFAULT_TYPE_CHUNK_SIZE } = {}) {
@@ -136,19 +127,21 @@ export class Engine {
   async act(app, step, located, hooks = {}) {
     const sig = hooks.signal;
     const on = (action, point, size, label) => hooks.onStep?.({ app, action, point, size, label });
+    if (isQuitStep(step, this.x)) { checkAbort(sig); return quitStep(this.x, app, on); }
     if ("click" in step) {
-      const t = step.click;
+      const t = await (hooks.target ?? elementTargets(this.x, app))(step.click);
       await on("click", Array.isArray(t) ? t : null, Array.isArray(t) ? this.x.lastSize?.(app) : null, Array.isArray(t) ? undefined : `element ${t}`);
       checkAbort(sig);
       if (step.hold_ms != null && !(Number.isFinite(step.hold_ms) && step.hold_ms >= 0 && step.hold_ms <= 5000)) throw new Error("hold_ms must be 0-5000");
       const opts = { ...(step.hold_ms != null && { holdMs: step.hold_ms }), ...(modifiersOf(step) && { modifiers: modifiersOf(step) }) };
-      await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
-      return "clicked";
+      const r = await this.x.click(app, t, Object.keys(opts).length ? opts : undefined);
+      return typeof r === "string" && r.startsWith("clicked; ") ? r : "clicked";
     }
     if ("type" in step) { await on("type", null, null, step.type); checkAbort(sig); return this.typeText(app, step.type, sig); }
     if ("key" in step) { await on("key", null, null, step.key); checkAbort(sig); await this.x.key(app, step.key); return "pressed"; }
     if ("scroll" in step) {
-      const { target, direction, pages } = step.scroll;
+      const { direction, pages } = step.scroll;
+      const target = await (hooks.target ?? elementTargets(this.x, app))(step.scroll.target);
       await on("scroll", Array.isArray(target) ? target : null, null, direction);
       checkAbort(sig);
       return this.scrollPages(app, target, direction, pages, sig);
@@ -175,13 +168,17 @@ export class Engine {
       const n = typeof r === "number" ? r : r.segments;
       return `drew ${n} segment(s) with the real mouse${r.where ? ` (${r.where})` : ""}; ${app} was in front while drawing`;
     }
-    if ("shift" in step) { checkAbort(sig); return shiftStep(this.x, app, { ...step.shift, ...(step.modifiers && { modifiers: modifiersOf(step) }) }, { signal: sig, onStep: hooks.onStep }); }
+    if ("shift" in step) { checkAbort(sig); return shiftStep(this.x, app, { ...step.shift, ...(step.modifiers && { modifiers: modifiersOf(step) }) }, { signal: sig, onStep: hooks.onStep, maxWidth: hooks.maxWidth }); }
     if ("locate_click" in step) {
       let r = located;
       if (!r) {
         const frame = await this.x.frame(app);
         checkAbort(sig);
-        r = await raceAbort(this.vision.locate(frame, step.locate_click, { signal: sig }), sig);
+        r = await raceAbort(this.vision.locate(frame, step.locate_click, { signal: sig }), sig).catch((err) => {
+          // A network error here is the vision model being unreachable, not the target being absent.
+          if (/fetch failed|ECONNREFUSED|ENOTFOUND/.test(err.message)) throw new Error(`locate_click needs the local vision model, which is unreachable (${err.message}): click an AX index or [x, y] pixels of your screenshot instead`);
+          throw err;
+        });
       }
       if (!r.point) throw new Error(`vision could not place "${step.locate_click}" (${r.raw})`);
       checkAbort(sig);
@@ -190,6 +187,9 @@ export class Engine {
       await this.x.click(app, r.point);
       return `clicked ${q(r.point)} from vision in ${r.ms} ms${r.aborted ? " (stream stopped early)" : ""}`;
     }
+    if ("fill" in step) { checkAbort(sig); return fillStep(app, step.fill, { signal: sig, onStep: on }); }
+    if (isJianyingStep(step)) { checkAbort(sig); return jianyingStep(this.x, app, step, { signal: sig, onStep: hooks.onStep, maxWidth: hooks.maxWidth }); }
+    if (isSheetStep(step)) { checkAbort(sig); return sheetStep(app, step, { signal: sig, onStep: on, frame: () => this.x.windowFrame?.(app) }); }
     throw new Error(`unknown step ${q(step)}`);
   }
 
@@ -233,7 +233,8 @@ export class Engine {
 
   // state: "full" (default, the AX tree after the plan), "none", or "a|b" (only the tree lines that
   // contain one of the substrings). max_width caps the screenshot's width. timing splits total_ms.
-  async plan({ app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false, state: stateMode, max_width }, hooks = {}) {
+  async plan(args, hooks = {}) {
+    const { app, steps = [], until, timeout_ms = 8000, screenshot = false, static_layout = false, state: stateMode, max_width } = args;
     const t0 = Date.now();
     this.lastDumps.delete(app);
     const all = [...steps, ...(until ? [{ wait: until }] : [])];
@@ -242,8 +243,10 @@ export class Engine {
     let baseline = null;
     let failed = null;
     let pre = [];
-    // Apps that log the account out on synthesized keys refuse the whole plan before any step runs.
-    const refused = keyboardRefusal(app, all);
+    const target = elementTargets(this.x, app); // string click and scroll targets, read once per plan
+    // WeChat takes input only in the foreground (frontplan.js); other steps refuse the plan before any runs.
+    const refused = keyboardRefusal(app, all, { front: this.front || canFront(this.x), window: args.window });
+    if (!refused && !this.front && canFront(this.x) && needsFront(app, all)) return frontPlan(this, args, hooks);
     if (refused) {
       failed = { ...refused, step: brief(all[refused.i]), aborted: false };
       events.push({ i: refused.i, step: q(all[refused.i]).slice(0, 120), ms: 0, note: `REFUSED: ${refused.error}` });
@@ -258,7 +261,7 @@ export class Engine {
         } else {
           if (needHash) baseline = await this.x.hash(app);
           if (static_layout && "locate_click" in step && pre.length === 0) pre = await this.prelocate(app, all, i, hooks.signal);
-          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, hooks);
+          note = await this.act(app, step, "locate_click" in step ? pre.shift() : undefined, { ...hooks, maxWidth: max_width, target });
         }
         events.push({ i, step: q(step).slice(0, 120), ms: Date.now() - s0, note });
       } catch (e) {
@@ -273,10 +276,12 @@ export class Engine {
     // An AX wait that just held already read the tree: its dump is the state after the plan.
     const last = all.at(-1);
     const fresh = !failed && last?.wait && ("ax_contains" in last.wait || "ax_absent" in last.wait) ? (this.lastDumps.get(app) ?? null) : null;
+    // A quit app has no state to read, and reading it would start it again.
+    const gone = !failed && all.some((s) => isQuitStep(s, this.x)) && this.x.quits?.since(app) != null;
     this.lastDumps.delete(app);
-    const state = aborted ? "" : await stateFor(this.x, app, stateMode, fresh);
+    const state = aborted ? "" : gone ? `${app} is no longer running` : await stateFor(this.x, app, stateMode, fresh);
     const t2 = Date.now();
-    const image = !aborted && (screenshot || failed) ? await this.x.frame(app, max_width ? { maxWidth: max_width } : undefined).catch(() => null) : null;
+    const image = !aborted && !gone && (screenshot || failed) ? await this.x.frame(app, max_width ? { maxWidth: max_width } : undefined).catch(() => null) : null;
     const timing = { steps_ms: t1 - t0, state_ms: t2 - t1, image_ms: Date.now() - t2 };
     return { ok: !failed, failed, total_ms: Date.now() - t0, timing, events, state, image };
   }

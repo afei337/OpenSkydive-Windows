@@ -49,16 +49,21 @@ test("lanes: a failing request settles its caller and frees its lane", async () 
 
 test("laneOf: draw runs alone; pointer-only plans share their app; keys and element indices do not", () => {
   const lane = (name, args) => laneOf(name, { app: "剪映", ...args });
-  assert.deepEqual(lane("observe", {}), { app: "剪映", exclusive: false, shared: false });
-  assert.deepEqual(lane("act", { steps: [{ draw: [[[0, 0], [1, 1]]] }] }), { app: "剪映", exclusive: true, shared: false });
+  assert.deepEqual(lane("observe", {}), { app: "剪映", exclusive: false, shared: false, indexed: false });
+  assert.deepEqual(lane("act", { steps: [{ draw: [[[0, 0], [1, 1]]] }] }), { app: "剪映", exclusive: true, shared: false, indexed: false });
   assert.equal(lane("act", { steps: [{ click: [10, 20] }, { drag: { from: [1, 2], to: [3, 4] } }, { locate_click: "OK" }, { wait: { ax_contains: "x" } }] }).shared, true);
   assert.equal(lane("act", { steps: [{ shift: { target: "MTLSAudioP:ding", by: 3, px_per_unit: 26 } }, { scroll: { target: [5, 5], direction: "down", pages: 1 } }] }).shared, true);
   assert.equal(lane("act", { steps: [{ click: 17 }] }).shared, false, "element indices change with any AX dump");
+  assert.equal(lane("act", { steps: [{ click: 17 }] }).indexed, true);
+  assert.equal(lane("act", { steps: [{ click: [1, 2] }] }).indexed, false);
+  for (const app of ["Device Hub", "com.apple.dt.Devices", "/Applications/Device Hub.app"]) {
+    assert.equal(laneOf("act", { app, steps: [{ click: [10, 20] }] }).shared, false, `${app}: one phone screen is never shared`);
+  }
   assert.equal(lane("act", { steps: [{ scroll: { target: 4, direction: "down", pages: 1 } }] }).shared, false);
   assert.equal(lane("act", { steps: [{ click: [1, 1] }, { type: "hi" }] }).shared, false, "typing goes to the app's focus");
   assert.equal(lane("act", { steps: [{ key: "Return" }] }).shared, false);
   assert.equal(lane("act", { steps: [] }).shared, false);
-  assert.deepEqual(laneOf("act", {}), { app: null, exclusive: false, shared: false });
+  assert.deepEqual(laneOf("act", {}), { app: null, exclusive: false, shared: false, indexed: false });
 });
 
 test("lanes: shared requests on one key overlap; an exclusive one on that key waits, and later shared ones wait behind it", async () => {
@@ -161,7 +166,8 @@ test("agent: one turn's calls on two apps run at once, then reset each app once"
     { calls: [tc("a", "type_text", { app: "Calculator", text: "1" }), tc("b", "type_text", { app: "TextEdit", text: "a" })] },
     { text: "Done." },
   ]);
-  const run = new AgentRun({ id: "r", instruction: "both", brain, rt, emit() {} });
+  const steps = [];
+  const run = new AgentRun({ id: "r", instruction: "both", brain, rt, emit: (e) => e.type === "step" && steps.push(e.agent_id) });
   const done = run.start();
   await tick();
   assert.deepEqual(x.log.slice(0, 3), ["type Calculator 1", "type TextEdit a", "typed TextEdit"]);
@@ -169,4 +175,5 @@ test("agent: one turn's calls on two apps run at once, then reset each app once"
   const res = await done;
   assert.equal(res.ok, true);
   assert.deepEqual(x.log.filter((l) => l.startsWith("reset")).sort(), ["reset Calculator", "reset TextEdit"]);
+  assert.deepEqual(steps.sort(), ["planner:OpenSkydive", "planner:OpenSkydive#2"], "the second call has its own cursor");
 });

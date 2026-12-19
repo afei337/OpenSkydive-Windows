@@ -5,7 +5,9 @@
 // starts its own service on a spare port with its own helper pipe, then over MCP observes
 // Calculator, clears it and computes 12+30 to a checked 42 on its display (element CalculatorResults). The
 // foreground window and the cursor must not move. Input ops the helper does not have yet answer
-// `unsupported: <op>`: those steps print PENDING and do not fail the run. Everything it started is stopped on exit.
+// `unsupported: <op>`: those steps print PENDING and do not fail the run. When it started Calculator itself, it then
+// quits it with a {quit: true} step. Everything it started (service, helper, Calculator) is stopped on every exit
+// path: a normal end, a failed step, an exception, Ctrl+C or a kill signal.
 import { spawn, execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,22 +30,33 @@ const PS = `Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.
 $p = New-Object System.Drawing.Point; [void][W.U]::GetCursorPos([ref]$p)
 "$([W.U]::GetForegroundWindow()) $($p.X) $($p.Y)"`;
 const desk = () => execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", PS], { windowsHide: true }).toString().trim();
-const calcPids = () => {
-  try { return execFileSync("tasklist", ["/fi", "imagename eq CalculatorApp.exe", "/fo", "csv", "/nh"], { windowsHide: true }).toString().split(/\r?\n/).map((l) => Number(l.split('","')[1])).filter(Boolean); } catch { return []; }
+const pidsOf = (image) => {
+  try { return execFileSync("tasklist", ["/fi", `imagename eq ${image}`, "/fo", "csv", "/nh"], { windowsHide: true }).toString().split(/\r?\n/).map((l) => Number(l.split('","')[1])).filter(Boolean); } catch { return []; }
 };
+const calcPids = () => pidsOf("CalculatorApp.exe");
+const helperPids = () => pidsOf("openskydive-native.exe");
 
 if (process.platform !== "win32") { console.log("e2e-win: Windows only"); process.exit(0); }
 await enterLiveQueue("test/e2e-win.js");
 const calcBefore = new Set(calcPids());
+// This run's helper is the one on its own pipe; helpers already running (the default pipe's) stay.
+const helpersBefore = new Set(helperPids());
 const env = { ...process.env, OPENSKYDIVE_EXECUTOR: "native", OPENSKYDIVE_NATIVE_SOCKET: pipe };
 const service = spawn(process.execPath, [join(root, "bin", "openskydive.js"), "serve", "--port", String(port)], { env, windowsHide: true, stdio: ["ignore", "inherit", "inherit"] });
 let helperPid = null;
+let cleaned = false;
 const cleanup = () => {
+  if (cleaned) return;
+  cleaned = true;
   try { service.kill(); } catch { /* gone */ }
-  if (helperPid) try { process.kill(helperPid); } catch { /* gone */ }
+  const helpers = new Set([helperPid, ...helperPids().filter((p) => !helpersBefore.has(p))].filter(Boolean));
+  for (const pid of helpers) try { process.kill(pid); } catch { /* gone */ }
   for (const pid of calcPids()) if (!calcBefore.has(pid)) try { process.kill(pid); } catch { /* gone */ }
 };
 process.prependListener("exit", cleanup);
+for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP"]) process.on(sig, () => { console.log(`e2e-win: ${sig}, stopping`); process.exit(130); });
+process.on("uncaughtException", (e) => { console.log(`FAIL e2e-win: ${e.stack ?? e}`); process.exit(1); });
+process.on("unhandledRejection", (e) => { console.log(`FAIL e2e-win: ${e?.stack ?? e}`); process.exit(1); });
 
 let failed = false;
 try {
@@ -89,10 +102,21 @@ try {
   const after = desk();
   note(after === before ? "PASS" : "FAIL", "foreground window and cursor unchanged", `${before} -> ${after}`);
 
+  // Quit closes Calculator's window in the background (helper op quit); only one this run started.
+  if (calcBefore.size) note("PENDING", "quit Calculator", "it was running before the test: left open");
+  else {
+    const q = await client.callTool({ name: "act", arguments: { app, steps: [{ quit: true }] } }, undefined, { timeout: 60000 });
+    let qr = null;
+    try { qr = JSON.parse(q.content[0]?.text ?? ""); } catch { /* an error text */ }
+    const said = JSON.stringify(qr ?? q.content[0]?.text ?? "");
+    note(qr?.ok && /no longer running/.test(said) ? "PASS" : "FAIL", "act quit Calculator", said.slice(0, 300));
+    note(desk() === before ? "PASS" : "FAIL", "foreground window and cursor unchanged after quit");
+  }
+
   const h = new NativeClient({ path: pipe });
   const hh = await h.call("health", {}, { timeoutMs: 5000, launch: false }).catch(() => null);
   h.close();
-  helperPid = hh?.pid ?? null;
+  helperPid ??= hh?.pid ?? null;
   note(hh?.interactive && hh?.integrity === "medium" ? "PASS" : "FAIL", "helper in the interactive session at medium integrity",
     hh ? `session ${hh.session}, integrity ${hh.integrity}` : "no health reply");
   await client.close();

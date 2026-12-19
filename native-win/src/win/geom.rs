@@ -6,9 +6,11 @@ use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumChildWindows, EnumWindows, GetClassNameW, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
-    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, GWL_EXSTYLE, GW_OWNER, WS_EX_TOOLWINDOW,
+    EnumChildWindows, EnumWindows, GetClassNameW, GetClientRect, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, GWL_EXSTYLE, GW_ENABLEDPOPUP, GW_OWNER,
+    WS_EX_TOOLWINDOW,
 };
 
 pub fn hwnd_from(id: i64) -> HWND {
@@ -71,8 +73,34 @@ pub fn owner_pid(h: HWND) -> u32 {
                 return cp;
             }
         }
+        if let Some(cp) = detached_core(h) {
+            return cp;
+        }
     }
     pid
+}
+
+/// A UWP app's CoreWindow is not always a child of its frame: Calculator's can be a cloaked
+/// top-level window of its own. Match it by title, then by the client size closest to the frame's.
+fn detached_core(frame: HWND) -> Option<u32> {
+    let t = title(frame);
+    if t.is_empty() {
+        return None;
+    }
+    let size = |h: HWND| {
+        let mut r = RECT::default();
+        let _ = unsafe { GetClientRect(h, &mut r) };
+        (r.right - r.left, r.bottom - r.top)
+    };
+    let (fw, fh) = size(frame);
+    top_windows()
+        .into_iter()
+        .filter(|&c| class_name(c) == "Windows.UI.Core.CoreWindow" && title(c) == t)
+        .min_by_key(|&c| {
+            let (w, h) = size(c);
+            (w - fw).abs() + (h - fh).abs()
+        })
+        .map(raw_pid)
 }
 
 pub fn cloaked(h: HWND) -> bool {
@@ -121,7 +149,9 @@ pub fn dpi_scale(h: HWND) -> f64 {
 }
 
 /// The app's main window: the frontmost app window of the process with a real size, else
-/// its frontmost app window (possibly minimized).
+/// its frontmost app window (possibly minimized). A window disabled by a modal dialog it owns (an
+/// update prompt, a confirmation) gives that dialog instead: input to the disabled window does
+/// nothing, and a frame of it shows a dimmed window without the dialog the user sees.
 pub fn main_window(pid: u32) -> Option<HWND> {
     let wins: Vec<HWND> = top_windows().into_iter().filter(|&h| is_app_window(h) && owner_pid(h) == pid).collect();
     wins.iter()
@@ -131,6 +161,35 @@ pub fn main_window(pid: u32) -> Option<HWND> {
             !minimized(h) && r.right - r.left > 1 && r.bottom - r.top > 1
         })
         .or_else(|| wins.first().copied())
+        .map(|h| modal_dialog(h, pid).unwrap_or(h))
+}
+
+/// A hidden top-level window that would be the app's window if shown (the same rules as
+/// `is_app_window`, minus visibility): e.g. WeChat 4.x after its window was closed to the tray.
+/// Used to show a running app again instead of launching its exe a second time.
+pub fn hidden_app_window(pid: u32) -> Option<HWND> {
+    top_windows().into_iter().find(|&h| {
+        let cls = class_name(h).to_lowercase();
+        raw_pid(h) == pid
+            && !unsafe { IsWindowVisible(h).as_bool() }
+            && !unsafe { GetWindow(h, GW_OWNER) }.is_ok_and(|o| !o.is_invalid())
+            && ((unsafe { GetWindowLongW(h, GWL_EXSTYLE) } as u32) & WS_EX_TOOLWINDOW.0) == 0
+            && !cloaked(h)
+            && !title(h).trim().is_empty()
+            && !cls.contains("messagewindow")
+            && !cls.contains("trayicon")
+    })
+}
+
+/// The enabled popup a disabled window owns (its modal dialog), when it is visible and the app's own.
+fn modal_dialog(h: HWND, pid: u32) -> Option<HWND> {
+    if unsafe { IsWindowEnabled(h) }.as_bool() {
+        return None;
+    }
+    let p = unsafe { GetWindow(h, GW_ENABLEDPOPUP) }.ok()?;
+    let r = frame_rect(p);
+    let real = !p.is_invalid() && p != h && unsafe { IsWindowVisible(p) }.as_bool() && !cloaked(p) && owner_pid(p) == pid;
+    (real && r.right - r.left > 1 && r.bottom - r.top > 1).then_some(p)
 }
 
 /// Full path of a process image, if it can be queried at our integrity.

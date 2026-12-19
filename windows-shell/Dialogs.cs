@@ -67,6 +67,8 @@ namespace OpenSkydiveHud
         private readonly TextBox timeoutBox = new TextBox();
         private readonly CheckBox streamCheck = new CheckBox();
         private readonly CheckBox canDrawCheck = new CheckBox();
+        private readonly CheckBox realtimeCheck = new CheckBox();
+        private readonly CheckBox chatVideoCheck = new CheckBox();
         private readonly Label status = new Label();
         private bool loading;
         private bool changed;
@@ -110,13 +112,15 @@ namespace OpenSkydiveHud
 
             streamCheck.Text = "流式返回 (stream)"; streamCheck.AutoSize = true; streamCheck.Location = new Point(250, 268); Controls.Add(streamCheck);
             canDrawCheck.Text = "允许规划绘画 (canDraw)"; canDrawCheck.AutoSize = true; canDrawCheck.Location = new Point(430, 268); Controls.Add(canDrawCheck);
+            realtimeCheck.Text = "实时模型（Gemini Live WebSocket）"; realtimeCheck.AutoSize = true; realtimeCheck.Location = new Point(250, 292); Controls.Add(realtimeCheck);
+            chatVideoCheck.Text = "每轮附带最新帧（Chat）"; chatVideoCheck.AutoSize = true; chatVideoCheck.Location = new Point(430, 292); Controls.Add(chatVideoCheck);
 
             Label note = new Label();
-            note.Text = "支持任意 OpenAI 兼容的 /chat/completions 接口。API Key 不直接保存在配置里：请填写系统环境变量名（例如 AGENT2API_KEY），把密钥放在环境变量中。保存后会热重载服务，无需重启。";
-            note.Location = new Point(250, 304); note.Size = new Size(420, 62); note.ForeColor = Color.FromArgb(107, 114, 128);
+            note.Text = "支持 OpenAI 兼容接口与 Gemini Live。API Key 填环境变量名（AGENT2API_KEY / GEMINI_API_KEY）。实时模型：gemini-3.1-flash-live-preview，Base URL 留空，并在「设置→代理」勾选启用。Chat 模型可勾「每轮附带最新帧」。保存后热重载。";
+            note.Location = new Point(250, 316); note.Size = new Size(420, 70); note.ForeColor = Color.FromArgb(107, 114, 128);
             Controls.Add(note);
 
-            status.Location = new Point(250, 370); status.Size = new Size(420, 44); status.ForeColor = Color.FromArgb(37, 99, 235);
+            status.Location = new Point(250, 388); status.Size = new Size(420, 30); status.ForeColor = Color.FromArgb(37, 99, 235);
             Controls.Add(status);
 
             Button test = MakeButton("测试连接", 250, 430, 100); test.Click += new EventHandler(delegate { TestConnection(); });
@@ -183,6 +187,8 @@ namespace OpenSkydiveHud
             object v;
             streamCheck.Checked = !d.TryGetValue("stream", out v) || !(v is bool) || (bool)v;
             canDrawCheck.Checked = d.TryGetValue("canDraw", out v) && v is bool && (bool)v;
+            realtimeCheck.Checked = AgentConfigStore.Str(d, "realtime") == "gemini-live";
+            chatVideoCheck.Checked = d.ContainsKey("video") ? !(d["video"] is bool && (bool)d["video"] == false) : realtimeCheck.Checked;
         }
 
         private bool SaveCurrent()
@@ -200,6 +206,10 @@ namespace OpenSkydiveHud
             d["convention"] = conventionCombo.SelectedItem != null ? conventionCombo.SelectedItem.ToString() : "pixels";
             d["stream"] = streamCheck.Checked;
             d["canDraw"] = canDrawCheck.Checked;
+            if (realtimeCheck.Checked) d["realtime"] = "gemini-live";
+            else if (AgentConfigStore.Str(d, "realtime") == "gemini-live") d.Remove("realtime");
+            if (chatVideoCheck.Checked) { if (!(d.ContainsKey("video") && d["video"] is Dictionary<string, object>)) d["video"] = true; }
+            else d["video"] = false;
             int n;
             if (int.TryParse(maxTokensBox.Text.Trim(), out n) && n > 0) d["agentMaxTokens"] = n; else d.Remove("agentMaxTokens");
             if (int.TryParse(timeoutBox.Text.Trim(), out n) && n > 0) d["timeoutMs"] = n; else d.Remove("timeoutMs");

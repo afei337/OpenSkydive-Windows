@@ -4,6 +4,7 @@
 // gateway, or a hosted API.
 import { readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { platform } from "./platform/index.js";
 import { CONVENTIONS } from "./vision/grounding.js";
 
@@ -17,13 +18,37 @@ export const DEFAULT_PROVIDER = {
   extraBody: { chat_template_kwargs: { reasoning_effort: "off" } },
 };
 
+function readConfigFile(file) {
+  if (!existsSync(file)) return { fromFile: {}, configError: null };
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { fromFile: {}, configError: `${file} must be a JSON object` };
+    }
+    return { fromFile: parsed, configError: null };
+  } catch (e) {
+    return { fromFile: {}, configError: `${file} is not valid JSON: ${e.message}` };
+  }
+}
+
 export function loadConfig(env = process.env) {
   const file = platform.configFile(env);
-  const fromFile = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-  const providers = fromFile.providers ?? [DEFAULT_PROVIDER];
+  const { fromFile, configError } = readConfigFile(file);
+  const warnings = configError ? [configError] : [];
+  const rawProviders = Array.isArray(fromFile.providers)
+    ? fromFile.providers.filter((p) => p && typeof p === "object" && typeof p.name === "string" && p.name.trim())
+    : [];
+  const providers = rawProviders.length ? rawProviders : [DEFAULT_PROVIDER];
+  if (Array.isArray(fromFile.providers) && !rawProviders.length) {
+    warnings.push(`providers in ${file} is empty; falling back to "${DEFAULT_PROVIDER.name}"`);
+  }
   const wanted = env.OPENSKYDIVE_PROVIDER ?? fromFile.provider ?? providers[0].name;
-  const base = providers.find((p) => p.name === wanted);
-  if (!base) throw new Error(`provider "${wanted}" not in ${file}`);
+  let base = providers.find((p) => p.name === wanted);
+  if (!base) {
+    if (env.OPENSKYDIVE_PROVIDER) throw new Error(`provider "${wanted}" not in ${file}`);
+    base = providers[0];
+    warnings.push(`provider "${wanted}" not in ${file}; falling back to "${base.name}"`);
+  }
   const provider = {
     ...base,
     ...(env.OPENSKYDIVE_BASE_URL && { baseUrl: env.OPENSKYDIVE_BASE_URL }),
@@ -33,19 +58,32 @@ export function loadConfig(env = process.env) {
     ...(env.OPENSKYDIVE_STREAM && { stream: env.OPENSKYDIVE_STREAM !== "0" }),
   };
   if (!CONVENTIONS.includes(provider.convention ?? "norm1000")) {
-    throw new Error(`convention must be one of ${CONVENTIONS.join(", ")}`);
+    if (env.OPENSKYDIVE_CONVENTION) throw new Error(`convention must be one of ${CONVENTIONS.join(", ")}`);
+    warnings.push(`unknown convention "${provider.convention}" for "${provider.name}"; falling back to "norm1000"`);
+    provider.convention = "norm1000";
   }
+  const configWarning = warnings.length ? warnings.join("; ") : null;
+  if (configWarning) console.error(`openskydive config: ${configWarning}`);
   const agentCfg = { ...(fromFile.agent ?? {}), ...(env.OPENSKYDIVE_AGENT_PROVIDER && { provider: env.OPENSKYDIVE_AGENT_PROVIDER }) };
   return {
     file,
     provider,
     providers: providers.map((p) => (p.name === provider.name ? provider : p)),
     agent: agentCfg,
+    ...(configError && { configError }),
+    ...(configWarning && { configWarning }),
     // backend: native (default, OpenSkydive's own helper app; founder 2026-12-16) or chatgpt (the
     // ChatGPT desktop app's computer-use runtime, at `app`); see src/executor/native/backend.js.
     executor: executorConfig(env, fromFile),
     pollMs: Number(env.OPENSKYDIVE_POLL_MS || fromFile.pollMs || 250),
     logDir: env.OPENSKYDIVE_LOG_DIR || platform.stateDir(),
+    // Local run traces (docs/run-traces.md): the folder, or null when "traces": false.
+    traces: env.OPENSKYDIVE_TRACES_DIR || (fromFile.traces === false ? null : join(env.OPENSKYDIVE_LOG_DIR || platform.stateDir(), "traces")),
+    // Optional MarsDataAI account (docs/account.md): its server and where the device token is kept.
+    account: {
+      api: String(env.OPENSKYDIVE_ACCOUNT_API || fromFile.account?.api || "https://marsdata.ai").replace(/\/+$/, ""),
+      file: env.OPENSKYDIVE_ACCOUNT_FILE || join(platform.stateDir(), "account.json"),
+    },
     wechat: wechatConfig(env, fromFile),
   };
 }

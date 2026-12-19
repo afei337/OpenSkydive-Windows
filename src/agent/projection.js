@@ -113,3 +113,27 @@ export function compact({ log, from, pruned }) {
     if (k.kind === "state" && k.head !== undefined) m.content = `${k.head}\n\n${STATE_SUPERSEDED}`;
   });
 }
+
+// A request the server refused as too large (HTTP 413) is sent again with fewer screenshots: the
+// newest one only, then none. False when it is not a 413 or nothing is left to drop.
+export function shrinkOn413(err, t, log) {
+  if (!/HTTP 413\b/.test(err?.message ?? "")) return false;
+  for (const keep of [1, 0]) {
+    const n = dropScreenshots(t, keep);
+    if (n) { log?.(`agent: request too large (HTTP 413), dropped ${n} screenshot(s)`); return true; }
+  }
+  return false;
+}
+
+// Prune every screenshot but the newest `keep`, whatever the token estimate says. Returns how many.
+export function dropScreenshots({ log, from, pruned }, keep = 1) {
+  let left = keep;
+  let n = 0;
+  for (let i = log.length - 1; i >= from; i--) {
+    if (meta(log[i]).kind !== "screenshot" || pruned.has(i)) continue;
+    if (left > 0) { left--; continue; }
+    pruned.add(i);
+    n++;
+  }
+  return n;
+}

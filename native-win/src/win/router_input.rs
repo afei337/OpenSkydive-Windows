@@ -4,6 +4,7 @@
 use super::apps::ResolvedApp;
 use super::args::{int_of, mods_of, num_of, point, point_of, size_of, str_of, text_of, Req};
 use super::router::{main, Router};
+use super::shared::{lock, shared, GATE};
 use super::{focus, geom};
 use crate::error::{OpError, OpResult};
 use crate::input::{self, Win};
@@ -24,12 +25,22 @@ impl Router {
             None => main(app)?,
         };
         let r = geom::frame_rect(h);
-        let win = Win { hwnd: h.0 as isize, pid: app.pid, rect: (r.left, r.top, r.right - r.left, r.bottom - r.top) };
-        let size = size_of(req).or_else(|| self.frames.get(&win.hwnd).copied());
+        let win = Win { hwnd: h.0 as isize, pid: app.pid, rect: (r.left, r.top, r.right - r.left, r.bottom - r.top), image: app.image.clone() };
+        let size = size_of(req).or_else(|| lock(&shared().frames).get(&win.hwnd).map(|f| f.size));
         Ok((win, size))
     }
 
+    /// One gesture at a time per process (two plans on one app alternate whole), and background
+    /// input shares the gate with other apps' input; brief focus takes it alone from inside
+    /// (input/brief_focus.rs). Lock order: the process, then the gate (lanes.rs).
     pub(super) fn input(&mut self, op: &str, app: &ResolvedApp, req: &Req) -> OpResult {
+        shared().gestures.with(&app.pid, || {
+            let _gate = GATE.shared();
+            self.input_held(op, app, req)
+        })
+    }
+
+    fn input_held(&mut self, op: &str, app: &ResolvedApp, req: &Req) -> OpResult {
         let (win, size) = self.target(app, req)?;
         let before = focus::snapshot();
         let result = self.run_input(op, app, req, &win, size);

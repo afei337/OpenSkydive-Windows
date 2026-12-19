@@ -39,7 +39,7 @@ Copy-Item -LiteralPath $helper -Destination (Join-Path $helperDst 'openskydive-n
 
 $shellDst = Join-Path $stageFull 'windows-shell'
 New-Item -ItemType Directory -Force -Path (Join-Path $shellDst 'bin') | Out-Null
-foreach ($f in @('OpenSkydiveHud.cs','HudUi.cs','HudControls.cs','HudForm.cs','Dialogs.cs','build.cmd','voice_transcribe.py','OpenSkydiveHud.ico')) {
+foreach ($f in @('OpenSkydiveHud.cs','HudUi.cs','HudControls.cs','HudForm.cs','Dialogs.cs','VoiceCapture.cs','LocalAsrClient.cs','VoiceModelsClient.cs','CursorOverlay.cs','RunBadgeForm.cs','build.cmd','voice_transcribe.py','OpenSkydiveHud.ico')) {
     $src = Join-Path $root ("windows-shell\" + $f)
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $shellDst $f) -Force }
 }

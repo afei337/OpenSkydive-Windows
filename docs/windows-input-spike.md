@@ -108,3 +108,58 @@ cursor unchanged in all 16, no `focusTaken`.
 | click element (new tab button) | Notepad tab bar (WinUI 3) | MSAA | **fails**: no accessible action at the point, `needs-focus` |
 | click pixel (list item), scroll down | File Explorer | message | lands |
 | type, click | Cursor (Electron) | | `needs-focus` (as designed) |
+
+## Wave 2 spike: Electron and Chromium apps
+
+Wave 1 established that Electron and Chromium windows ignore posted messages and expose no MSAA actions, while UIA
+pattern calls pull the window to the foreground. Measured 2026-12-16 on Windows 11 (100 % scale, interactive desktop
+session, normal/medium integrity) for two routes: Chromium DevTools Protocol (CDP) on loopback, and brief focus
+(`AttachThreadInput` + `SetForegroundWindow` + `SendInput` + restore). Browsers (Chrome and Edge) were tested
+read-only (never driven) and remain high-risk.
+
+### Route A: Chromium DevTools Protocol (CDP)
+
+Apps were launched with `--remote-debugging-port=<port>` and a temporary `--user-data-dir` while a separate Notepad
+window held the foreground. Input used `Input.dispatchMouseEvent` (click, wheel), `Input.insertText` (Unicode CJK +
+emoji `Hi 你好 🙂`), and `Input.dispatchKeyEvent`; `Runtime.evaluate` was used strictly for readback.
+
+| App | CDP allowed (`--remote-debugging-port`) | Needs relaunch if already running | Click | `insertText` (CJK + emoji) | Key | Scroll | Invariants (fg, focus, cursor) |
+|---|---|---|---|---|---|---|---|
+| VS Code (user install) | yes (1 page target) | yes (second launch forwards args, no port opens) | 14–23 ms | 20 ms, lands intact (`Hi 你好 🙂`) | 12 ms | 32 ms | all unchanged |
+| Cursor | **no** (no `/json/list` within 18–20 s; flag ignored/disabled) | yes | n/a | n/a | n/a | n/a | n/a |
+| ComfyUI (Electron) | yes (1 page target) | yes | 24 ms | n/a (canvas/UI) | n/a | 31 ms | all unchanged |
+| Chrome (read-only) | yes with temp `--user-data-dir` | yes | not driven | not driven | not driven | not driven | readback 432 ms (never driven) |
+| Edge (read-only) | yes with temp `--user-data-dir` | yes | not driven | not driven | not driven | not driven | readback 246 ms (never driven) |
+
+Key findings:
+- When an Electron app exposes loopback CDP (VS Code, ComfyUI), background DOM input lands in 12–32 ms with zero
+  foreground, focus or cursor movement.
+- Single-instance Electron apps require a relaunch with `--remote-debugging-port` if already running without it;
+  OpenSkydive must never restart a running app without the user's consent.
+- Some Electron apps (Cursor) do not open a CDP port even when passed `--remote-debugging-port`, so CDP alone cannot
+  cover all Electron apps.
+
+### Route B: Brief focus (`AttachThreadInput` + `SetForegroundWindow` + `SendInput` + restore)
+
+Target windows ran without CDP while a normal-integrity Notepad window held the foreground (and, in a separate run,
+while an elevated `cmd.exe` window held the foreground). The routine snapshots foreground, focus and cursor, attaches
+thread input queues, activates the target, sends real input (`SendInput` mouse / `KEYEVENTF_UNICODE` / virtual keys),
+restores cursor (`SetCursorPos`) and previous foreground + focus, and reports `focusTaken: true`, `focusMs`, and
+`focusRestored`.
+
+| App | Previous foreground | Focused target | Restored previous fg | `focusMs` (target < 1 s) | Cursor restored | Notes |
+|---|---|---|---|---|---|---|
+| VS Code | Notepad (medium) | yes | yes | 243–466 ms | yes | `SendInput` click shifted DOM `activeElement`; fg, focus, cursor all restored |
+| Cursor | Notepad (medium) | yes | yes | 476 ms | yes | fg, focus, cursor all restored |
+| VS Code | `cmd.exe` (elevated / high) | yes | **no** (`fg_kept: false`) | 137 ms | yes | Medium integrity can take focus from an elevated window but cannot give it back (`SetForegroundWindow` and `SwitchToThisWindow` both fail across UIPI); target keeps foreground and reply reports `focusRestored: false` |
+
+### Chosen order for Electron / Chromium
+
+1. **Refuse high-risk apps** (browsers, terminals, password managers, consent/logon/remote desktop) in both the service
+   and the helper.
+2. **CDP** (service-side, `src/executor/cdp.js`) when the running Electron app already exposes a loopback
+   `--remote-debugging-port` endpoint: pure background, ~15–35 ms, no focus or cursor change.
+3. **Brief focus** (helper-side, `native-win/src/input/brief_focus.rs`) otherwise, for non-high-risk Electron/Chromium
+   apps: activate, `SendInput`, restore cursor and previous foreground/focus, reply `focusTaken: true`, `focusMs`, and
+   `focusRestored` (`false` when the previous foreground is elevated).
+4. **`needs-focus`** when the app is high-risk or neither route succeeds.

@@ -4,7 +4,7 @@
 //   undefined | "full"  the tree, cut at MAX_CHARS
 //   "none"              nothing (no tree is read)
 //   "a|b|c"             the window line plus the tree lines containing any of the substrings
-export const MAX_CHARS = 6000;
+export const MAX_CHARS = 12000;
 
 export function filterState(tree, pattern) {
   const wants = String(pattern).split("|").map((w) => w.trim().toLowerCase()).filter(Boolean);

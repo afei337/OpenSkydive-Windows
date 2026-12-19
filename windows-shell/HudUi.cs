@@ -231,6 +231,25 @@ namespace OpenSkydiveHud
                 {
                     g.DrawLines(pen, new PointF[] { new PointF(X(4), Y(5.5f)), new PointF(X(20), Y(5.5f)), new PointF(X(20), Y(15.5f)), new PointF(X(9), Y(15.5f)), new PointF(X(4), Y(19.5f)), new PointF(X(4), Y(5.5f)) });
                 }
+                else if (name == "mouse")
+                {
+                    g.DrawRectangle(pen, X(7), Y(3), w * 10f / 24f, h * 18f / 24f);
+                    g.DrawLine(pen, X(12), Y(3), X(12), Y(11));
+                    g.DrawLine(pen, X(7), Y(11), X(17), Y(11));
+                }
+                else if (name == "keyboard")
+                {
+                    g.DrawRectangle(pen, X(2.5f), Y(6), w * 19f / 24f, h * 12f / 24f);
+                    g.DrawLine(pen, X(6), Y(10), X(7.2f), Y(10)); g.DrawLine(pen, X(10.5f), Y(10), X(11.7f), Y(10));
+                    g.DrawLine(pen, X(15), Y(10), X(16.2f), Y(10));
+                    g.DrawLine(pen, X(8), Y(14), X(16), Y(14));
+                }
+                else if (name == "wait")
+                {
+                    g.DrawEllipse(pen, X(4), Y(4), w * 16f / 24f, h * 16f / 24f);
+                    g.DrawLine(pen, X(12), Y(7), X(12), Y(12.2f));
+                    g.DrawLine(pen, X(12), Y(12.2f), X(15.6f), Y(14f));
+                }
             }
         }
     }
@@ -240,6 +259,7 @@ namespace OpenSkydiveHud
         protected readonly HudForm host;
         private string icon;
         public bool Active;
+        public float Level;
         private bool hover, down;
 
         public HudIconButton(HudForm h, string iconName, string tip)
@@ -259,6 +279,13 @@ namespace OpenSkydiveHud
             HudPalette p = host.P;
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             if (hover || down || Active) HudDraw.FillRound(e.Graphics, new RectangleF(0, 0, Width, Height), 9, Active ? Color.FromArgb(40, p.Accent) : (down ? p.PanelStrong : p.Panel));
+            if (Active)
+            {
+                float lv = Math.Max(0f, Math.Min(1f, Level));
+                int inset = (int)(4 - lv * 2f);
+                using (Pen ring = new Pen(Color.FromArgb(70 + (int)(lv * 150), p.Accent), 1.6f + lv * 1.8f))
+                    e.Graphics.DrawEllipse(ring, inset, inset, Width - 1 - inset * 2, Height - 1 - inset * 2);
+            }
             HudDraw.DrawIcon(e.Graphics, icon, new RectangleF((Width - 17) / 2f, (Height - 17) / 2f, 17, 17), Active ? p.Accent : (hover ? p.Text : p.Muted));
         }
     }

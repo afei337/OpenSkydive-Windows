@@ -56,3 +56,22 @@ test("a move that cannot land within tolerance fails with the reason", async () 
   await assert.rejects(shiftStep(x, "jy", { target: "clip", by: 0, pt_per_unit: 9 }), /non-zero/);
   await assert.rejects(shiftStep(x, "jy", { target: "gone", by: 1, pt_per_unit: 9 }), /no element "gone"/);
 });
+
+test("with no frame seen yet, px_per_unit is read in the plan's max_width space", async () => {
+  const x = timeline({ snapping: false, readout: false });
+  let size = null;
+  x.lastSize = () => size;
+  x.frame = async (_app, { maxWidth } = {}) => { size = { width: maxWidth, height: 830 }; };
+  // 9.264 pt/s on a 2560 pt window is 5.79 px/s on a 1600 px screenshot (it was read as 37 pt/s at 640).
+  const note = await shiftStep(x, "jy3", { target: "clip", by: 2, px_per_unit: 5.79 }, { maxWidth: 1600 });
+  assert.match(note, /9\.26\d pt\/s/);
+  assert.equal(size.width, 1600);
+});
+
+test("a scale only given, never measured by a readout, is not kept for the next shift", async () => {
+  const x = timeline({ snapping: false, readout: false });
+  await shiftStep(x, "jy4", { target: "clip", by: 2, pt_per_unit: 9.5 });
+  assert.equal(calibration(x, "jy4", "clip"), null);
+  const note = await shiftStep(x, "jy4", { target: "clip", by: 2, pt_per_unit: 9.264 });
+  assert.match(note, /9\.264 pt\/s/);
+});

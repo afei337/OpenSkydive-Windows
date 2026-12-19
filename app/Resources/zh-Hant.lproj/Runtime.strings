@@ -1,0 +1,60 @@
+/* Words the service sends at run time (run states, step actions, model kinds), looked up by
+   localizedLookup(_:). The compiler cannot list these keys, so keep them in step with src/ by hand. */
+"Planning" = "規劃中";
+"Running" = "執行中";
+"Acting" = "操作中";
+"Observing" = "觀察中";
+"Thinking" = "思考中";
+"Waiting" = "等待中";
+"Error" = "出錯";
+"Step" = "步驟";
+"Click" = "按一下";
+"Double Click" = "按兩下";
+"Right Click" = "右鍵按一下";
+"Type" = "輸入";
+"Key" = "按鍵";
+"Press Key" = "按鍵";
+"Scroll" = "捲動";
+"Drag" = "拖移";
+"Strokes" = "繪製筆畫";
+"Draw" = "繪製";
+"Locate Click" = "定位點按";
+"Write" = "寫入";
+"Chart" = "圖表";
+"Note" = "文字方塊";
+"Shift" = "平移";
+"Wait" = "等待";
+"Open" = "打開";
+"Quit" = "結束";
+"Observe" = "觀察";
+"Act" = "操作";
+"local" = "本機";
+"hosted" = "雲端";
+"streaming" = "串流";
+/* Built-in local voice models (src/voice/catalog.js) */
+"X-ASR Chinese–English" = "X-ASR 中英雙語";
+"**Streams as you talk** in Chinese and English mixed, **with punctuation**; int8, 160 ms chunks" = "**邊說邊出字**，中英混說，**自帶標點**；int8，160 毫秒分塊";
+"Zipformer Chinese 14M" = "Zipformer 中文 14M";
+"**Small and fast**, for slower Macs and PCs; Chinese only" = "**小而快**，適合較慢的 Mac 和電腦；僅中文";
+"Best for Chinese and English" = "中英混說首選";
+"Most accurate for Chinese" = "中文最準";
+"Most languages" = "語言最多";
+"Best for English" = "英文首選";
+"Smallest" = "最小";
+"SenseVoice Small" = "SenseVoice Small";
+"Whisper large-v3 turbo" = "Whisper large-v3 turbo";
+"Whisper base" = "Whisper base";
+"Parakeet TDT 110M" = "Parakeet TDT 110M";
+"**Very accurate on Chinese**, also Cantonese, English, Japanese and Korean, **with punctuation**; the text appears after each pause" = "**中文辨識很準**，也支援粵語、英語、日語和韓語，**自帶標點**；每次停頓後出字";
+"**OpenAI's open-source Whisper**: about 100 languages, **with punctuation**; the text appears after each pause" = "**OpenAI 開源的 Whisper**：約 100 種語言，**自帶標點**；每次停頓後出字";
+"**A small Whisper** for slower computers; about 100 languages; the text appears after each pause" = "**小號 Whisper**，適合較慢的電腦；約 100 種語言；每次停頓後出字";
+"**NVIDIA's fast English model**, **with punctuation**; the text appears after each pause" = "**NVIDIA 的快速英文模型**，**自帶標點**；每次停頓後出字";
+
+/* Mars Voice refusals (src/voice/mars.js) */
+"Sign in to OpenSkydive to use Mars Voice" = "登入 OpenSkydive 後即可使用 Mars 語音";
+"Sign in to OpenSkydive again to use Mars Voice" = "請重新登入 OpenSkydive 以使用 Mars 語音";
+"Mars Voice needs an OpenSkydive plan" = "Mars 語音需要 OpenSkydive 方案";
+"This month's credits are used up" = "本月額度已用完";
+"Mars Voice is unavailable right now" = "Mars 語音暫時無法使用";
+"Mars Voice could not be reached" = "無法連線至 Mars 語音";
+"Mars Voice could not hear that. Try again" = "Mars 語音沒有聽清楚，請再說一次";

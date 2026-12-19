@@ -1,0 +1,43 @@
+{
+ "description": "Pixel Christmas tree: gold star, three shaded tiers with a gold garland, red, blue and white baubles, trunk, two gifts and snow.",
+ "palette": {
+  "Y": "#FFD000",
+  "y": "#F2A900",
+  "G": "#2E7D32",
+  "L": "#4CAF50",
+  "D": "#1B5E20",
+  "R": "#E53935",
+  "B": "#1E88E5",
+  "W": "#FFFFFF",
+  "T": "#795548",
+  "S": "#DCE8F2",
+  "s": "#BBDEFB"
+ },
+ "grid": [
+  "...s.........Y.............",
+  "...........YYYYY.......s...",
+  ".s..........YYY............",
+  "............Y.Y....s.......",
+  "............LGD............",
+  "....s......LRGGD...........",
+  "..........LGGGBGD.......s..",
+  ".........LDDDDDDDD.........",
+  "..s........LGGGD...........",
+  "..........LyGGWGD..........",
+  ".........LGGyGGRGD.......s.",
+  "........LGWGGyGGGGD........",
+  ".s.....LGRGGGGyGGBGD.......",
+  "......LDDDDDDDDDDDDDD......",
+  "..........LGGGGGD..........",
+  ".........LyGGGGRGD......s..",
+  "........LGGyGGGGGBD........",
+  "..s....LWGGGyGGGRGGD.......",
+  "......LGGRGGGyGGGGWGD......",
+  ".....LBGGGGGGGyGGGGRGD...s.",
+  "....LGGRGGWGGGGyGGGGBGD....",
+  "s..LDDDDDDDDDDDDDDDDDDDD...",
+  "......RRyRR.TTT.ByBBB......",
+  "......RRyRR.TTT.ByBBB......",
+  "....SSSSSSSSSSSSSSSSSSS...."
+ ]
+}

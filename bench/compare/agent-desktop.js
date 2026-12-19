@@ -27,11 +27,34 @@ function cli(args, timeout = 30000) {
   });
 }
 
+// The app's main window: the one the other executors act on. System Events lists an app's windows
+// front to back, so its window 1 is the main window even when the app is in the background.
+async function mainWindowId(app) {
+  const wins = await cli(["list-windows", "--app", app]);
+  const focused = wins.find((w) => w.is_focused);
+  if (focused) return focused.id;
+  const title = await new Promise((ok) => execFile("osascript", ["-e",
+    `tell application "System Events" to get name of window 1 of (first process whose name is "${app.replace(/"/g, "")}")`],
+    { timeout: 10000 }, (e, out) => ok(e ? null : out.trim())));
+  return (wins.find((w) => w.title === title) ?? wins[0])?.id;
+}
+
+// One call scoped to the app; when the app has several windows (AMBIGUOUS_TARGET), the same call
+// on its main window, as agent-desktop's own error suggests (--window-id from list-windows).
+async function onApp(args, app) {
+  try { return await cli([...args, "--app", app]); } catch (e) {
+    if (!/AMBIGUOUS_TARGET/.test(e.message)) throw e;
+    const id = await mainWindowId(app);
+    if (!id) throw e;
+    return cli([...args, "--app", app, "--window-id", id]);
+  }
+}
+
 export class AgentDesktopExecutor {
   constructor() { this.refs = new Map(); this.nodes = new Map(); this.parents = new Map(); }
 
   async ax(app) {
-    const data = await cli(["snapshot", "--compact", "--max-depth", "30", "--app", app]);
+    const data = await onApp(["snapshot", "--compact", "--max-depth", "30"], app);
     const refs = [], nodes = [], parents = [], lines = [];
     const walk = (n, depth, parent) => {
       const i = refs.length;
@@ -76,7 +99,7 @@ export class AgentDesktopExecutor {
 
   async key(app, combo) {
     const k = combo.split("+").map((p) => KEY[p] ?? p.toLowerCase()).join("+");
-    await cli(["press", k, "--app", app]);
+    await onApp(["press", k], app);
   }
 
   // Text goes into the app's first text area or field through `type <ref>`; an app without one
@@ -87,11 +110,11 @@ export class AgentDesktopExecutor {
     const i = nodes.findIndex((n) => n.role === "textarea") >= 0 ? nodes.findIndex((n) => n.role === "textarea")
       : nodes.findIndex((n) => n.role === "textfield");
     if (i >= 0) { await cli(["type", this.ref(app, i), text]); return; }
-    for (const ch of text) await cli(["press", CHAR[ch] ?? ch, "--app", app]);
+    for (const ch of text) await onApp(["press", CHAR[ch] ?? ch], app);
   }
 
   async frame(app) {
-    const data = await cli(["screenshot", "--app", app]);
+    const data = await onApp(["screenshot"], app);
     return { png: data.image ?? data.png ?? data.base64 ?? null };
   }
 

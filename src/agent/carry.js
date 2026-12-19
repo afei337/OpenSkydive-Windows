@@ -14,7 +14,7 @@
 import { transcript } from "./observer.js";
 import { tokens } from "./projection.js";
 
-const STATE_CHARS = 4000;
+const STATE_CHARS = 12000;
 export const CAP_TOKENS = 2500;
 const OBS_TOKENS = 1400;
 

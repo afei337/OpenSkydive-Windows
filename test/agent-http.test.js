@@ -58,3 +58,73 @@ test("browser requests and non-JSON posts are refused", async () => {
   assert.equal((await post(base, "/agent/stop", { run_id: "nope" })).status, 404);
   srv.close();
 });
+
+async function readEvents(url, headers, stopWhen, timeoutMs = 1500) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(new Error("events timeout")), timeoutMs);
+  const events = [];
+  try {
+    const res = await fetch(url, { headers, signal: ctl.signal });
+    const dec = new TextDecoder();
+    let buf = "";
+    for await (const chunk of res.body) {
+      buf += dec.decode(chunk);
+      for (const line of buf.split("\n")) if (line.startsWith("data: ")) events.push(JSON.parse(line.slice(6)));
+      buf = buf.slice(buf.lastIndexOf("\n") + 1);
+      if (stopWhen(events)) break;
+    }
+  } finally {
+    clearTimeout(timer);
+    ctl.abort();
+  }
+  return events;
+}
+
+test("GET /events replays a fast-failing run that already finished before SSE connected", async () => {
+  const llm = await fakeLLM([{ status: 402, body: "insufficient quota" }], 0);
+  const { base, srv } = await service(llm.url);
+  try {
+    const { run_id } = await (await post(base, "/agent", { instruction: "open notepad" })).json();
+    for (let i = 0; i < 40; i++) {
+      const { runs } = await (await post(base, "/agent/runs", {})).json();
+      if (runs.find((r) => r.run_id === run_id)?.result) break;
+      await new Promise((ok) => setTimeout(ok, 25));
+    }
+    const events = await readEvents(`${base}/events`, {}, (ev) => ev.some((e) => e.type === "status" && e.state === "error"));
+    assert.ok(events.some((e) => e.run_id === run_id && e.type === "final" && e.ok === false));
+    assert.ok(events.some((e) => e.run_id === run_id && e.type === "status" && e.state === "error"));
+  } finally {
+    srv.closeAllConnections(); srv.close(); llm.close();
+  }
+});
+
+test("GET /events recovers when Last-Event-ID is ahead of a restarted service seq", async () => {
+  const llm = await fakeLLM([[text("Opened Notepad.")]], 5);
+  const { base, srv } = await service(llm.url);
+  try {
+    const { run_id } = await (await post(base, "/agent", { instruction: "open notepad" })).json();
+    for (let i = 0; i < 40; i++) {
+      const { runs } = await (await post(base, "/agent/runs", {})).json();
+      if (runs.find((r) => r.run_id === run_id)?.result) break;
+      await new Promise((ok) => setTimeout(ok, 25));
+    }
+    const events = await readEvents(`${base}/events`, { "last-event-id": "9999" }, (ev) => ev.some((e) => e.type === "status" && e.state === "done"));
+    assert.ok(events.some((e) => e.run_id === run_id && e.type === "final" && e.ok === true));
+  } finally {
+    srv.closeAllConnections(); srv.close(); llm.close();
+  }
+});
+
+test("reasoning stream emits status thinking once per turn", async () => {
+  const thought = (reasoning_content) => ({ choices: [{ delta: { reasoning_content } }] });
+  const llm = await fakeLLM([[thought("Let me "), thought("check Notepad."), text("Done.")]], 5);
+  const { base, srv } = await service(llm.url);
+  try {
+    const { run_id } = await (await post(base, "/agent", { instruction: "open notepad" })).json();
+    const events = await readEvents(`${base}/events`, {}, (ev) => ev.some((e) => e.type === "status" && e.state === "done"));
+    const thinking = events.filter((e) => e.run_id === run_id && e.type === "status" && e.state === "thinking");
+    assert.equal(thinking.length, 1);
+  } finally {
+    srv.closeAllConnections(); srv.close(); llm.close();
+  }
+});

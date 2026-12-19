@@ -8,6 +8,7 @@
 // (agent-memory.json), so a service restart keeps them; the raw log is not.
 import { randomUUID } from "node:crypto";
 import { tag, project, prune, projectedTokens, compact, tokens } from "./projection.js";
+import { withPlaybooks } from "./playbooks.js";
 
 export const IDLE_MS = 15 * 60 * 1000;
 
@@ -126,7 +127,9 @@ export function renderContext(c) {
   return parts.length ? `[Pointer: ${parts.join(", ")}]` : "";
 }
 
+// The user's words for the agent: the pointer line first, then the words, then any playbook they name.
 export function withContext(text, context) {
   const line = renderContext(context);
-  return line ? `${line}\n${text}` : text;
+  const body = withPlaybooks(text);
+  return line ? `${line}\n${body}` : body;
 }

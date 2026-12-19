@@ -1,0 +1,184 @@
+/* OpenSkydive homepage. Palette follows the app icon (design/icon/): near-black tile,
+   white-to-orange-to-red ring. System fonts only. Dark by default; light follows the system
+   (prefers-color-scheme) unless the nav toggle pins a theme on <html data-theme>. */
+:root {
+  --bg: #0b0b0c;
+  --panel: #141416;
+  --line: rgba(255, 255, 255, 0.09);
+  --chip: rgba(255, 255, 255, 0.08);
+  --chip-hover: rgba(255, 255, 255, 0.14);
+  --nav-bg: rgba(11, 11, 12, 0.78);
+  --text: #f4f2f0;
+  --muted: #a3a0a6;
+  --faint: #737076;
+  --orange: #ff7a2f;
+  --eyebrow: #ff7a2f;
+  --red: #e8323c;
+  --glow: rgba(232, 50, 60, 0.22);
+  --accent: linear-gradient(95deg, #ffd9b0, var(--orange) 45%, var(--red));
+  --radius: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", "PingFang SC", sans-serif;
+  color-scheme: dark;
+}
+/* Light theme: the same tokens, kept identical in both selectors below. */
+:root[data-theme="light"] {
+  --bg: #fafaf8; --panel: #ffffff; --line: rgba(17, 17, 20, 0.1); --chip: rgba(17, 17, 20, 0.05);
+  --chip-hover: rgba(17, 17, 20, 0.09); --nav-bg: rgba(250, 250, 248, 0.8); --text: #141416;
+  --muted: #5d5a61; --faint: #8b888e; --eyebrow: #d4561a; --glow: rgba(255, 122, 47, 0.16);
+  --accent: linear-gradient(95deg, #ff9a4d, var(--orange) 35%, var(--red)); color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #fafaf8; --panel: #ffffff; --line: rgba(17, 17, 20, 0.1); --chip: rgba(17, 17, 20, 0.05);
+    --chip-hover: rgba(17, 17, 20, 0.09); --nav-bg: rgba(250, 250, 248, 0.8); --text: #141416;
+    --muted: #5d5a61; --faint: #8b888e; --eyebrow: #d4561a; --glow: rgba(255, 122, 47, 0.16);
+    --accent: linear-gradient(95deg, #ff9a4d, var(--orange) 35%, var(--red)); color-scheme: light;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; font-size: 16px; -webkit-font-smoothing: antialiased; }
+a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255, 122, 47, 0.6); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--orange); }
+code, pre { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+code { font-size: 0.9em; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+section { padding-top: 112px; }
+h1, h2, h3 { margin: 0; line-height: 1.12; letter-spacing: -0.025em; font-weight: 650; }
+h1 { font-size: clamp(38px, 6vw, 68px); }
+h2 { font-size: clamp(28px, 3.6vw, 40px); max-width: 720px; }
+h3 { font-size: 18px; letter-spacing: -0.01em; }
+p { margin: 14px 0 0; }
+.eyebrow { margin: 0 0 14px; color: var(--eyebrow); font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.accent { background: var(--accent); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { color: var(--muted); font-size: clamp(17px, 2vw, 20px); max-width: 640px; margin-top: 22px; }
+.muted, .note { color: var(--muted); }
+.note { font-size: 14px; margin-top: 18px; }
+
+/* Buttons */
+.btn { display: inline-block; padding: 12px 22px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 600; text-decoration: none; }
+.btn:hover { opacity: 0.88; }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn-ghost:hover { background: var(--chip); opacity: 1; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+
+/* Hero and demos */
+.hero { padding-top: 96px; text-align: center; }
+.hero .subtitle { margin: 18px 0 0; color: var(--eyebrow); font-size: clamp(18px, 2.2vw, 24px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.hero .lede { margin-left: auto; margin-right: auto; }
+.hero .cta { justify-content: center; }
+.cta [hidden], .cta-note[hidden] { display: none; }
+.cta-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.demo { margin: 0; }
+.demo video { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
+.demo figcaption { color: var(--muted); font-size: 14px; margin-top: 12px; }
+.demo-hero { max-width: 760px; margin: 64px auto 0; position: relative; }
+.demo-hero::before { content: ""; position: absolute; inset: -60px -80px; z-index: -1; background: radial-gradient(closest-side, var(--glow), rgba(255, 122, 47, 0.06) 60%, transparent); }
+/* Hero showcase: tabs over one 16:9 stage; each tab's underline fills as its demo plays (showcase.js sets --p). */
+.showcase { max-width: 1040px; margin-top: 56px; }
+.show-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.show-tabs button { position: relative; overflow: hidden; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.show-tabs button:hover { color: var(--text); }
+.show-tabs button[aria-selected="true"] { color: var(--text); border-color: var(--orange); }
+.show-tabs button::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p, 0) * 100%); background: var(--orange); }
+.showcase video { aspect-ratio: 16 / 9; object-fit: contain; }
+.show-cap { color: var(--muted); font-size: 14px; margin: 12px auto 0; max-width: 820px; }
+.split { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; }
+.split-text p:not(.eyebrow) { color: var(--muted); }
+.ticks { list-style: none; padding: 0; margin: 22px 0 0; }
+.ticks li { padding-left: 26px; position: relative; margin-top: 10px; }
+.ticks li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+
+/* Verified clients: a logo wall that scrolls left forever. The track holds the list twice and moves by
+   one copy (-50%), so the loop has no seam. Hover pauses it; reduced motion shows one wrapped, still list. */
+.clients { padding-top: 88px; text-align: center; }
+.marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee 36s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee ul { list-style: none; margin: 0; padding: 4px 14px 4px 0; display: flex; gap: 14px; }
+.marquee li { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 22px 0 14px; white-space: nowrap; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; transition: color 0.2s, border-color 0.2s; }
+.marquee li:hover { color: var(--text); border-color: var(--orange); }
+.marquee li img { flex: none; width: 36px; height: 36px; border-radius: 9px; box-shadow: 0 0 0 1px var(--line); }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee { -webkit-mask-image: none; mask-image: none; }
+  .marquee-track { animation: none; width: auto; }
+  .marquee ul { flex-wrap: wrap; justify-content: center; padding-right: 0; }
+  .marquee ul[aria-hidden] { display: none; }
+}
+
+/* How it works */
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px; }
+.cards article { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+.cards p { color: var(--muted); font-size: 15px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 40px 0 0; }
+.stats div { border-top: 1px solid var(--line); padding-top: 18px; }
+.stats dt { font-size: 34px; font-weight: 650; letter-spacing: -0.02em; }
+.stats dt span { font-size: 18px; color: var(--muted); font-weight: 500; }
+.stats dd { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+
+/* Comparison charts under the stats: HTML bars, colours from the theme variables.
+   A bar's length is --p (0..1) of the row width left after its value label. */
+.charts { display: grid; grid-template-columns: 5fr 7fr; gap: 16px; margin-top: 32px; align-items: start; }
+.chart { margin: 0; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+.chart-sub { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.b-ours { --bar: var(--accent); }
+.b-gray { --bar: color-mix(in srgb, var(--muted) 78%, transparent); }
+.b-light { --bar: color-mix(in srgb, var(--muted) 38%, transparent); }
+.legend, .bars { list-style: none; padding: 0; margin: 16px 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--bar); }
+.bars li { margin-top: 14px; }
+.bars-label { display: block; font-size: 14px; margin-bottom: 4px; }
+.bar { display: flex; align-items: center; gap: 8px; height: 17px; font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar i { flex: none; width: calc((100% - 12em) * var(--p)); min-width: 3px; height: 11px; border-radius: 0 4px 4px 0; background: var(--bar); }
+.bar.b-ours { color: var(--text); font-weight: 600; }
+/* Scroll reveal (theme.js adds .reveal, then .in per row): rows slide in from the left; bars grow left to right
+   by width, so each value label rides on its bar end. */
+.reveal .stats > div, .reveal .bars > li { opacity: 0; transform: translateX(-32px); transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal .bars > li .bar i { width: 0; transition: width 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s; }
+.reveal .bars > li .bar:nth-child(3) i { transition-delay: 0.27s; }
+.reveal .bars > li .bar:nth-child(4) i { transition-delay: 0.39s; }
+.reveal .stats > div:nth-child(2) { transition-delay: 0.1s; }
+.reveal .stats > div:nth-child(3) { transition-delay: 0.2s; }
+.reveal .stats > div.in, .reveal .bars > li.in { opacity: 1; transform: none; }
+.reveal .bars > li.in .bar i { width: calc((100% - 12em) * var(--p)); }
+.chart-table { width: 100%; margin-top: 22px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chart-table th, .chart-table td { padding: 7px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 500; }
+.chart-table th:first-child { text-align: left; color: var(--muted); }
+.chart-table thead th { border-top: 0; color: var(--muted); font-size: 12px; }
+.chart-table tbody td:nth-child(2) { color: var(--text); font-weight: 600; }
+.chart-table td { color: var(--muted); }
+
+/* Get started */
+pre { margin: 32px 0 0; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; font-size: 14px; line-height: 1.7; }
+pre .c { color: var(--faint); }
+#start > .muted { margin-top: 28px; }
+
+/* Footer */
+footer { margin-top: 120px; padding-top: 28px; padding-bottom: 48px; border-top: 1px solid var(--line); }
+.foot-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; color: var(--muted); }
+.foot-row span { display: flex; align-items: center; gap: 8px; }
+.foot-row img { border-radius: 5px; }
+.fine { color: var(--faint); font-size: 13px; max-width: 760px; }
+
+@media (max-width: 900px) {
+  .split { grid-template-columns: 1fr; gap: 32px; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .charts { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  section { padding-top: 80px; }
+  .hero { padding-top: 64px; }
+  .cards, .stats { grid-template-columns: 1fr; }
+  .demo-hero::before { inset: -30px -20px; }
+  pre { font-size: 12.5px; padding: 18px; }
+  .chart { padding: 20px 18px; }
+  .clients { padding-top: 64px; }
+  .marquee li { gap: 10px; height: 52px; padding: 0 16px 0 10px; font-size: 16px; }
+  .marquee li img { width: 30px; height: 30px; border-radius: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+html:lang(zh-TW) { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }

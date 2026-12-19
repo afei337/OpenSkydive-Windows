@@ -3,12 +3,8 @@
 
 use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::System::Threading::GetCurrentThreadId;
-use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_MENU,
-};
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, IsIconic,
-    SetForegroundWindow, ShowWindow, GUITHREADINFO, SW_RESTORE,
+    GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, SetForegroundWindow, SwitchToThisWindow, GUITHREADINFO,
 };
 use windows::Win32::System::Threading::AttachThreadInput;
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
@@ -30,63 +26,6 @@ pub fn snapshot() -> Snapshot {
         let _ = GetCursorPos(&mut p);
         Snapshot { foreground: fg.0 as isize, focus, cursor: (p.x, p.y) }
     }
-}
-
-pub fn foreground() -> isize {
-    unsafe { GetForegroundWindow().0 as isize }
-}
-
-fn key_input(vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
-    INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 },
-        },
-    }
-}
-
-/// Brings `hwnd` to the foreground for the explicit `draw` exception. Background ops never call
-/// this. Returns whether the window actually became the foreground window.
-pub fn activate(hwnd: HWND) -> bool {
-    if hwnd.0.is_null() {
-        return false;
-    }
-    unsafe {
-        if IsIconic(hwnd).as_bool() {
-            let _ = ShowWindow(hwnd, SW_RESTORE);
-        }
-        if GetForegroundWindow() == hwnd {
-            return true;
-        }
-        let me = GetCurrentThreadId();
-        let mut attached = Vec::new();
-        for t in [GetWindowThreadProcessId(GetForegroundWindow(), None), GetWindowThreadProcessId(hwnd, None)] {
-            if t != 0 && t != me && !attached.contains(&t) && AttachThreadInput(me, t, true).as_bool() {
-                attached.push(t);
-            }
-        }
-        let _ = BringWindowToTop(hwnd);
-        let _ = SetForegroundWindow(hwnd);
-        if GetForegroundWindow() != hwnd {
-            // Windows may reject SetForegroundWindow from a non-foreground process. A synthetic
-            // Alt tap clears that foreground lock; release it immediately in all cases.
-            let down = key_input(VK_MENU, KEYBD_EVENT_FLAGS(0));
-            let up = key_input(VK_MENU, KEYEVENTF_KEYUP);
-            let _ = SendInput(&[down], std::mem::size_of::<INPUT>() as i32);
-            let _ = SetForegroundWindow(hwnd);
-            let _ = SendInput(&[up], std::mem::size_of::<INPUT>() as i32);
-        }
-        for t in attached {
-            let _ = AttachThreadInput(me, t, false);
-        }
-    }
-    for _ in 0..30 {
-        if foreground() == hwnd.0 as isize {
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-    }
-    false
 }
 
 impl Snapshot {
@@ -124,6 +63,11 @@ pub fn restore(prev: &Snapshot) -> bool {
         }
         if GetForegroundWindow() != fg {
             let _ = SetForegroundWindow(fg);
+        }
+        // SetForegroundWindow has no effect on a window of a higher integrity level (an elevated
+        // app): the shell's own switch still works there.
+        if GetForegroundWindow() != fg {
+            SwitchToThisWindow(fg, true);
         }
         if prev.focus != 0 {
             let _ = SetFocus(Some(HWND(prev.focus as *mut core::ffi::c_void)));

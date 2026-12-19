@@ -4,7 +4,7 @@
 // only, check(s) reads the result back on its own (AppleScript or the AX API), cleanup(x, s)
 // restores the app state. `guard` names an app the person may be using: the task is skipped while
 // that app is frontmost, so background keys never land in their typing.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { axIndex } from "./backends.js";
 import { SCRATCH, axFind, openBackground, until } from "./apps.js";
@@ -33,15 +33,36 @@ export function longFolder() {
   return dir;
 }
 
-// A new Finder window on path in list view (made by Apple event, so Finder is not activated); its id.
-export async function finderWindow(path) {
-  const id = await applescript(`tell application id ${asq(FINDER)}
-    set w to make new Finder window to (POSIX file ${asq(path)} as alias)
-    set current view of w to list view
-    return id of w
+// Closes every Finder window showing path. A setup whose `make new Finder window` errors after the
+// window opened has no id to clean up; such leftovers pile up across reps, and the Finder readback
+// (an AX dump that walks every window) then outruns its 20 s limit for every tool.
+export function closeFinderWindowsAt(path) {
+  const want = `${realpathSync(path).replace(/\/$/, "")}/`;
+  return applescript(`tell application id ${asq(FINDER)}
+    repeat with i from (count Finder windows) to 1 by -1
+      try
+        if POSIX path of (target of Finder window i as alias) is ${asq(want)} then close Finder window i
+      end try
+    end repeat
   end tell`);
-  await until(async () => (await axDump(FINDER, 1)).length > 0);
-  return id;
+}
+
+// A new Finder window on path in list view (made by Apple event, so Finder is not activated); its id.
+// Leftover windows on the same path are closed first, and again when the setup itself fails.
+export async function finderWindow(path) {
+  await closeFinderWindowsAt(path);
+  try {
+    const id = await applescript(`tell application id ${asq(FINDER)}
+      set w to make new Finder window to (POSIX file ${asq(path)} as alias)
+      set current view of w to list view
+      return id of w
+    end tell`);
+    await until(async () => (await axDump(FINDER, 1)).length > 0);
+    return id;
+  } catch (e) {
+    await closeFinderWindowsAt(path).catch(() => {});
+    throw e;
+  }
 }
 
 export const closeFinderWindow = (id) => applescript(`tell application id ${asq(FINDER)} to close Finder window id ${id}`);

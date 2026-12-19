@@ -4,7 +4,7 @@
 //        {type: task|steer, run_id, thread_id?, text} for the agent. The newest attached bridge
 //        receives; others stay idle. `bridge` is fixed for the life of one bridge process, so a
 //        reattach of the same session keeps what it was told about each thread (sendTask).
-//   GET  /channel/tools   the tools the bridge offers its agent (observe, act, open_app, open_settings, reply)
+//   GET  /channel/tools   the tools the bridge offers its agent (observe, act, act_together, open_app, open_settings, resize_bar, change_settings, reply)
 //   POST /channel/call    {name, arguments} -> MCP CallToolResult. reply {standby: true} waits for the
 //        user's next words and returns them (standby.js). Calls are attributed to the
 //        newest delegated run (reply names its run_id). Once that run has ended (stopped by the
@@ -18,19 +18,27 @@ import { statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { TOOLS } from "../tools.js";
 import { SETTINGS_HELP } from "./tools.js";
+import { BAR_HELP, BAR_PROPERTIES } from "./bar.js";
+import { APP_SETTINGS_HELP, APP_SETTINGS_PROPERTIES } from "./appsettings.js";
+import { PRODUCT_DOCS_HELP, PRODUCT_DOCS_PROPERTIES, lookupProductDocs } from "./product-docs.js";
 import { DelegateRun, CLIENT } from "./delegate.js";
+import { TOGETHER_TOOL, togetherPlans, drawsIn, actTogether } from "./together.js";
 import { withContext } from "./thread.js";
 import { taskText } from "./carry.js";
 import { Standby, STANDBY_MS, channelTag } from "./standby.js";
 
 export const CHANNEL_TOOLS = [
   ...TOOLS,
+  TOGETHER_TOOL,
   {
     name: "open_app",
     description: "Launch an app in the background (it is not brought to the front unless front: true, which only the user may ask for).",
     inputSchema: { type: "object", required: ["app"], properties: { app: { type: "string", description: "Bundle id, app name or .app path" }, front: { type: "boolean" } } },
   },
   { name: "open_settings", description: SETTINGS_HELP, inputSchema: { type: "object", properties: {} } },
+  { name: "resize_bar", description: BAR_HELP, inputSchema: { type: "object", properties: BAR_PROPERTIES } },
+  { name: "change_settings", description: APP_SETTINGS_HELP, inputSchema: { type: "object", properties: APP_SETTINGS_PROPERTIES } },
+  { name: "product_docs", description: PRODUCT_DOCS_HELP, inputSchema: { type: "object", properties: PRODUCT_DOCS_PROPERTIES } },
   {
     name: "reply",
     description: "Answer the command bar user for the task run_id: one or two short sentences in the user's language. Call it once, when the task is done or cannot be done. " +
@@ -145,13 +153,14 @@ export class Channel {
     return this.send({ type: "task", run_id: run.id, thread_id: t.id, text });
   }
 
-  // agent.decider: "auto" (default) delegates when an agent is attached, "mcp" always, "local" never.
+  // agent.decider: "auto" (default) delegates when an agent is attached, or when the built-in planner
+  // is a local model that is not running (nothing to install: reach.js); "mcp" always, "local" never.
   // An explicit provider in the request picks the built-in planner.
   delegates(settings, provider) {
     const d = settings.decider ?? "auto";
     if (provider || d === "local") return false;
     if (d === "mcp") return true;
-    return !!this.attached() || Date.now() - this.lastDetach < REATTACH_MS;
+    return !!this.attached() || Date.now() - this.lastDetach < REATTACH_MS || this.runs?.plannerUsable?.(settings) === false;
   }
 
   run(opts) { return new DelegateRun({ ...opts, hub: this, rt: this.rt }); }
@@ -229,9 +238,17 @@ export class Channel {
     if (name === "act" && Array.isArray(args.steps) && args.steps.some((s) => s && "draw" in s)) {
       return { content: [{ type: "text", text: "not run: draw needs a command-bar task that asked for a drawing." }], isError: true };
     }
+    if (name === "act_together") {
+      const t = togetherPlans(args);
+      if (t.error || drawsIn(t.plans)) return { content: [{ type: "text", text: t.error ? `error: ${t.error}` : "not run: draw needs a command-bar task that asked for a drawing." }], isError: true };
+      return actTogether(t.plans, (plan) => this.rt.call("act", plan, CLIENT));
+    }
     if (name === "reply") return this.lostReply(args);
     if (name === "open_app") return this.run({ id: "direct", instruction: "", emit: () => {} }).open(args);
     if (name === "open_settings") return this.run({ id: "direct", instruction: "", emit: () => {} }).settings();
+    if (name === "resize_bar") return this.run({ id: "direct", instruction: "", emit: () => {} }).resize(args);
+    if (name === "change_settings") return this.run({ id: "direct", instruction: "", emit: () => {} }).changeSettings(args);
+    if (name === "product_docs") { const s = lookupProductDocs(args); return note(s, s.startsWith("error")); }
     return this.rt.call(name, args, CLIENT);
   }
 

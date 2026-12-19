@@ -1,0 +1,110 @@
+{
+  "releases": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-16",
+      "items": [
+        {
+          "slug": "onboarding-live-demo",
+          "tag": "new",
+          "shot": ["--show", "onboarding", "--onboarding-page", "0"],
+          "heading": {
+            "en": "A three-page welcome that shows what it does",
+            "zh-Hans": "三页欢迎引导，边看边懂",
+            "zh-Hant": "三頁歡迎引導，邊看邊懂"
+          },
+          "lead": {
+            "en": "Onboarding is now three pages: what OpenSkydive does, the macOS approvals it needs, and the keys that call it. Each page plays a live demo beside its text.",
+            "zh-Hans": "欢迎引导改成了三页：OpenSkydive 能做什么、需要哪些 macOS 授权、用哪些按键呼出它。每一页的文字旁边都在播放实时演示。",
+            "zh-Hant": "歡迎引導改成了三頁：OpenSkydive 能做什麼、需要哪些 macOS 授權、用哪些按鍵叫出它。每一頁的文字旁邊都在播放即時示範。"
+          },
+          "body": {
+            "en": "Click a feature row and the demo jumps to it. The approvals page shows each permission's live status with Grant access, and Continue appears once all are granted. Finishing opens the command bar, ready for your first task. Open it again any time with Permissions… in the menu bar.",
+            "zh-Hans": "点一下功能行，演示就跳到对应部分。授权页实时显示每项权限的状态，旁边是「去授权」，全部授权后出现「继续」。完成后直接打开命令栏，马上可以交代第一个任务。之后随时可以从菜单栏的「权限…」再次打开。",
+            "zh-Hant": "點一下功能列，示範就跳到對應部分。授權頁即時顯示每項權限的狀態，旁邊是「去授權」，全部授權後出現「繼續」。完成後直接打開命令列，馬上可以交代第一個任務。之後隨時可以從選單列的「權限…」再次打開。"
+          }
+        },
+        {
+          "slug": "settings-sidebar",
+          "tag": "new",
+          "shot": ["--show", "settings", "--settings-tab", "shortcuts"],
+          "heading": {
+            "en": "Settings, laid out like System Settings",
+            "zh-Hans": "设置改成了系统设置的样子",
+            "zh-Hant": "設定改成了系統設定的樣子"
+          },
+          "lead": {
+            "en": "Settings now has a sidebar with search and its own drawn icons, and every pane opens with a card that says what it covers.",
+            "zh-Hans": "设置窗口加了带搜索的侧边栏和专门绘制的图标，每个面板顶部都有一张卡片，说明这里管什么。",
+            "zh-Hant": "設定視窗加了帶搜尋的側邊欄和專門繪製的圖示，每個面板頂部都有一張卡片，說明這裡管什麼。"
+          },
+          "body": {
+            "en": "General, Shortcuts, Voice, Model, Connected Agents, Service and Permissions each have their own pane. Type in Search and the first matching pane opens as you type. The app row on top shows whether the service is running, and Permissions shows each macOS approval live, with Allow… for any that is missing. Open Settings with ⌘, or from the menu bar.",
+            "zh-Hans": "通用、快捷键、语音、模型、已连接的智能体、服务和权限各有自己的面板。在搜索框里输入，第一个匹配的面板随打随开。顶部的 App 行显示服务是否在运行；权限面板实时显示每项 macOS 授权，缺哪项就点「允许…」。用 ⌘, 或菜单栏打开设置。",
+            "zh-Hant": "一般、快速鍵、語音、模型、已連線的代理程式、服務和權限各有自己的面板。在搜尋框裡輸入，第一個符合的面板隨打隨開。頂部的 App 列顯示服務是否在執行；權限面板即時顯示每項 macOS 授權，缺哪項就點「允許…」。用 ⌘, 或選單列打開設定。"
+          }
+        },
+        {
+          "slug": "three-languages",
+          "tag": "new",
+          "shot": ["--show", "settings", "--settings-tab", "general"],
+          "heading": {
+            "en": "English, Simplified Chinese and Traditional Chinese",
+            "zh-Hans": "界面支持英文、简体中文和繁体中文",
+            "zh-Hant": "介面支援英文、簡體中文和繁體中文"
+          },
+          "lead": {
+            "en": "OpenSkydive follows your macOS language, and Settings › General › Interface language can pick one for this app alone.",
+            "zh-Hans": "OpenSkydive 跟随 macOS 的语言，也可以在「设置 › 通用 › 界面语言」里单独为它选一种。",
+            "zh-Hant": "OpenSkydive 跟隨 macOS 的語言，也可以在「設定 › 一般 › 介面語言」裡單獨為它選一種。"
+          },
+          "body": {
+            "en": "Menus, the command bar, onboarding, Settings and the steps the agent shows while it works are all translated. After you pick a language, Relaunch now applies it.",
+            "zh-Hans": "菜单、命令栏、欢迎引导、设置，以及智能体工作时显示的每一步，都已翻译。选好语言后，点「立即重新启动」即可生效。",
+            "zh-Hant": "選單、命令列、歡迎引導、設定，以及代理程式工作時顯示的每一步，都已翻譯。選好語言後，點「立即重新啟動」即可生效。"
+          }
+        },
+        {
+          "slug": "every-task-in-the-bar",
+          "tag": "improved",
+          "shot": ["--show", "tasks"],
+          "heading": {
+            "en": "See every task working on your Mac",
+            "zh-Hans": "命令栏列出正在操作 Mac 的每个任务",
+            "zh-Hant": "命令列列出正在操作 Mac 的每個任務"
+          },
+          "lead": {
+            "en": "The command bar now lists each agent acting on your Mac, one row per agent, including agents that call OpenSkydive directly over MCP.",
+            "zh-Hans": "命令栏下方会列出每个正在操作这台 Mac 的智能体，一个智能体一行，直接通过 MCP 调用 OpenSkydive 的智能体也在内。",
+            "zh-Hant": "命令列下方會列出每個正在操作這台 Mac 的代理程式，一個代理程式一列，直接透過 MCP 呼叫 OpenSkydive 的代理程式也在內。"
+          },
+          "body": {
+            "en": "Each row shows the agent, its current step and how long it has been running, and the active step shimmers. A finished row reads Done and clears itself after 20 seconds. Steps name apps the way you see them, such as Calculator.",
+            "zh-Hans": "每行显示是哪个智能体、当前在做哪一步、已经运行了多久，进行中的步骤带一道流光。做完的行显示「完成」，20 秒后自动消失。步骤里的 App 用你看到的名字，比如“计算器”。",
+            "zh-Hant": "每列顯示是哪個代理程式、目前在做哪一步、已經執行了多久，進行中的步驟帶一道流光。做完的列顯示「完成」，20 秒後自動消失。步驟裡的 App 用你看到的名稱，例如「計算機」。"
+          }
+        },
+        {
+          "slug": "streaming-voice",
+          "tag": "new",
+          "shot": ["--show", "listening"],
+          "heading": {
+            "en": "Voice that writes as you speak",
+            "zh-Hans": "边说边出字的语音输入",
+            "zh-Hant": "邊說邊出字的語音輸入"
+          },
+          "lead": {
+            "en": "On macOS 26, voice input runs on this Mac with Apple's newest speech engine, and your words appear in the bar while you say them.",
+            "zh-Hans": "在 macOS 26 上，语音输入用 Apple 最新的语音引擎在这台 Mac 本机运行，你一边说，命令栏里一边出字。",
+            "zh-Hant": "在 macOS 26 上，語音輸入用 Apple 最新的語音引擎在這台 Mac 本機執行，你一邊說，命令列裡一邊出字。"
+          },
+          "body": {
+            "en": "Tap the voice key (Left ⌃ by default) to start and again to send, or hold it while you talk and let go. The Vocabulary in Settings › Voice teaches it names and terms, and running apps are added by themselves. Rewrite what I say before sending, on by default, fixes misheard words, adds punctuation and drops filler words before the task goes to the agent.",
+            "zh-Hans": "按一下语音键（默认左 ⌃）开始，再按一下发送；也可以按住说话，松开发送。「设置 › 语音」里的词库可以教它认识名称和术语，正在运行的 App 会自动加入。「发送前改写我说的话」默认开启，任务交给智能体之前，会先纠正听错的词、加上标点、去掉口头语。",
+            "zh-Hant": "按一下語音鍵（預設左 ⌃）開始，再按一下傳送；也可以按住說話，放開傳送。「設定 › 語音」裡的詞庫可以教它認識名稱和術語，正在執行的 App 會自動加入。「傳送前改寫我說的話」預設開啟，任務交給代理程式之前，會先修正聽錯的詞、加上標點、去掉口頭語。"
+          }
+        }
+      ]
+    }
+  ]
+}

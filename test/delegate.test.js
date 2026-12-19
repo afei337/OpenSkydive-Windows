@@ -112,13 +112,14 @@ test("stop ends the run and refuses the agent's later calls for it", async () =>
 
 test("decider: auto without an agent and local use the built-in planner; mcp without an agent fails clearly", async () => {
   const auto = new RunManager(fakeRuntime());
+  auto.reach.mark(auto.rt.cfg.provider, true); // its local model server is running
   assert.equal(auto.channel.delegates({}), false);
   assert.equal(new RunManager(fakeRuntime()).channel.delegates({ decider: "local" }), false);
   const strict = new RunManager(fakeRuntime({ decider: "mcp" }));
   const run = strict.start("anything");
   assert.ok(run instanceof DelegateRun);
   await held(run.closed);
-  assert.match(run.result.text, /No MCP agent is attached/);
+  assert.match(run.result.text, /No agent is connected/);
 });
 
 test("openskydive claude loads only the channel bridge and pre-allows its tools", () => {
@@ -162,7 +163,9 @@ test("a restarted service waits for a bridge that was live a moment ago", async 
   const restarted = new RunManager(rt); // same logDir: channel-alive was just touched
   assert.equal(restarted.channel.attached(), null);
   assert.equal(restarted.channel.delegates({}), true);
-  assert.equal(new RunManager(fakeRuntime()).channel.delegates({}), false);
+  const plain = new RunManager(fakeRuntime());
+  plain.reach.mark(plain.rt.cfg.provider, true); // a running local planner keeps its tasks
+  assert.equal(plain.channel.delegates({}), false);
 });
 
 test("a delegated run fails soon when its agent disconnects for good", async () => {

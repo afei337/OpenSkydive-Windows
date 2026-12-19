@@ -116,9 +116,12 @@ pub struct Captured {
     pub image: Bgra,
     pub frame: RECT,
     pub method: &'static str,
+    /// The window shows nothing below its title bar (`Bgra::looks_blank`), whichever method ran.
+    pub blank: bool,
 }
 
-/// Captures the window, WGC first, PrintWindow when WGC fails or returns nothing.
+/// Captures the window, WGC first, PrintWindow when WGC fails, returns nothing or a blank window
+/// (PrintWindow's frame is kept only when it shows something).
 pub fn capture(gpu: Option<&Gpu>, hwnd: HWND) -> Result<Captured, OpError> {
     let frame = geom::frame_rect(hwnd);
     let wr = geom::window_rect(hwnd);
@@ -126,9 +129,17 @@ pub fn capture(gpu: Option<&Gpu>, hwnd: HWND) -> Result<Captured, OpError> {
         Some(g) => g.wgc(hwnd),
         None => Err(OpError::Failed("no GPU device".into())),
     };
-    let (raw, method) = match wgc {
-        Ok(img) if img.width > 0 && img.height > 0 => (img, "wgc"),
-        Ok(_) | Err(_) => (printwin::print_window(hwnd, wr)?, "printwindow"),
+    let (image, method) = match wgc {
+        Ok(img) if img.width > 0 && img.height > 0 => (crop_to_frame(img, frame, wr), "wgc"),
+        Ok(_) | Err(_) => (crop_to_frame(printwin::print_window(hwnd, wr)?, frame, wr), "printwindow"),
     };
-    Ok(Captured { image: crop_to_frame(raw, frame, wr), frame, method })
+    if method == "wgc" && image.looks_blank() {
+        if let Ok(pw) = printwin::print_window(hwnd, wr).map(|raw| crop_to_frame(raw, frame, wr)) {
+            if !pw.looks_blank() {
+                return Ok(Captured { image: pw, frame, method: "printwindow", blank: false });
+            }
+        }
+    }
+    let blank = image.looks_blank();
+    Ok(Captured { image, frame, method, blank })
 }

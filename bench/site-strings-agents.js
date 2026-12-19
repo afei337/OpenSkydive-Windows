@@ -1,0 +1,66 @@
+// Text of the agent-level comparison on the benchmarks pages (bench/site-agents.js), per site language.
+// Each tool is named with its GitHub star tier and a link to its repository.
+const DOCS = "https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md#agent-level-comparison";
+
+export const AGENTS = {
+  en: {
+    tool: { openskydive: "OpenSkydive", "agent-desktop": "agent-desktop (20k+ ★)", "cua-driver": "Cua Driver (30k+ ★)" },
+    task: { calculator: "Calculator: 144 × 12 − 15", textedit: "TextEdit: type Chinese + emoji", settings: "System Settings: read version and chip" },
+    h2: "Same models, three tools: OpenSkydive vs the most-starred open-source tools",
+    lede: (m, t, r) => `${m} models, each in its own agent CLI, get the same ${t} tasks in plain words and exactly one computer-use MCP server: OpenSkydive, agent-desktop or Cua Driver. No shell, no other tool. Each model, tool and task ran ${r} times, with the tool order rotated every rep. A separate process checks every result; the model's own answer never counts by itself.`,
+    overall: "All models, all tasks", passed: "Runs passed", secs: "Median time per task", s: (x) => `${x} s`,
+    tokens: "Median tokens per task (input + output)", uncached: "Median uncached input tokens", calls: "Median tool calls per task",
+    perModel: "Per model", modelHead: "Model: passed · median time · median tokens",
+    perTask: "Per task", taskHead: "Task: passed · median time · median tokens",
+    cell: (p, n, s, k) => `${p}/${n} · ${s} s · ${k} tok`,
+    bold: "Bold: the tool that passed most runs in the row, then the fastest. Rows where another tool wins stay as measured.",
+    date: (d) => `Measured ${d} on the Mac named under the scoreboard above.`,
+    whoH: "The tools compared",
+    who: [
+      "<b><a href=\"https://github.com/vercel-labs/agent-desktop\">agent-desktop</a></b> (Vercel Labs): the most-starred standalone computer-use command-line tool on GitHub (20k+ stars on 2026-12-16), run as its own MCP server in its default headless mode.",
+      "<b><a href=\"https://github.com/trycua/cua\">Cua Driver</a></b>: the desktop driver of trycua/cua, the second most-starred open-source desktop computer-use repository on GitHub (30k+ stars for the whole repository on 2026-12-16), run as its own MCP server.",
+      "<a href=\"https://github.com/bytedance/UI-TARS-desktop\">UI-TARS-desktop</a>, the most-starred desktop project (close to 40k stars), is a complete agent app with its own model and does not offer itself as an MCP server to another agent, so the same models cannot drive it and it has no column. Browser-only projects are left out: these tasks are in desktop apps.",
+    ],
+    method: `Tokens and time are what each agent CLI reports for the whole task. Method, harness and how to rerun it: <a href="${DOCS}">docs/benchmarks.md</a>.`,
+  },
+  "zh-CN": {
+    tool: { openskydive: "OpenSkydive", "agent-desktop": "agent-desktop（2 万+ 星）", "cua-driver": "Cua Driver（3 万+ 星）" },
+    task: { calculator: "计算器：144 × 12 − 15", textedit: "文本编辑：输入中文和表情", settings: "系统设置：读出版本和芯片" },
+    h2: "同样的模型，三种工具：OpenSkydive 对比星标最多的开源方案",
+    lede: (m, t, r) => `${m} 个模型各自在自己的 agent 命令行里，用自然语言接到同样的 ${t} 个任务，并且只接入一个 computer use MCP 服务：OpenSkydive、agent-desktop 或 Cua Driver。不能用 shell，也没有其他工具。每个模型、工具和任务的组合各跑 ${r} 次，每轮轮换工具顺序。每个结果都由另一个进程核对，模型自己的回答不单独算数。`,
+    overall: "全部模型、全部任务", passed: "通过次数", secs: "每个任务耗时中位数", s: (x) => `${x} 秒`,
+    tokens: "每个任务 token 中位数（输入 + 输出）", uncached: "未缓存输入 token 中位数", calls: "每个任务工具调用次数中位数",
+    perModel: "逐个模型", modelHead: "模型：通过 · 耗时中位数 · token 中位数",
+    perTask: "逐项任务", taskHead: "任务：通过 · 耗时中位数 · token 中位数",
+    cell: (p, n, s, k) => `${p}/${n} · ${s} 秒 · ${k} token`,
+    bold: "加粗：该行通过次数最多的工具，并列时取更快的。其他工具胜出的行也按实测结果照登。",
+    date: (d) => `测量日期 ${d}，测试机器见上方计分板下的说明。`,
+    whoH: "参与对比的工具",
+    who: [
+      "<b><a href=\"https://github.com/vercel-labs/agent-desktop\">agent-desktop</a></b>（Vercel Labs）：GitHub 上星标最多的独立 computer use 命令行工具（2026-12-16 超过 2 万星），以它自己的 MCP 服务方式运行，使用默认的无界面模式。",
+      "<b><a href=\"https://github.com/trycua/cua\">Cua Driver</a></b>：GitHub 上星标第二多的开源桌面 computer use 仓库 trycua/cua 里的桌面驱动（2026-12-16 整个仓库超过 3 万星），以它自己的 MCP 服务方式运行。",
+      "星标最多的桌面项目 <a href=\"https://github.com/bytedance/UI-TARS-desktop\">UI-TARS-desktop</a>（接近 4 万星）是自带模型的完整 agent 应用，不向其他 agent 提供 MCP 服务，同样的模型无法驱动它，所以没有列入。只控制浏览器的项目也不在内，因为这些任务都在桌面应用里。",
+    ],
+    method: `token 和耗时取自各 agent 命令行对整个任务的统计。测试方法、测试代码和复现方式见 <a href="${DOCS}">docs/benchmarks.md</a>（英文）。`,
+  },
+  "zh-TW": {
+    tool: { openskydive: "OpenSkydive", "agent-desktop": "agent-desktop（2 萬+ 星）", "cua-driver": "Cua Driver（3 萬+ 星）" },
+    task: { calculator: "計算機：144 × 12 − 15", textedit: "文字編輯：輸入中文和表情符號", settings: "系統設定：讀出版本和晶片" },
+    h2: "同樣的模型，三種工具：OpenSkydive 對比星號最多的開源方案",
+    lede: (m, t, r) => `${m} 個模型各自在自己的 agent 命令列裡，用自然語言接到同樣的 ${t} 個任務，並且只接入一個 computer use MCP 服務：OpenSkydive、agent-desktop 或 Cua Driver。不能用 shell，也沒有其他工具。每個模型、工具和任務的組合各跑 ${r} 次，每輪輪換工具順序。每個結果都由另一個行程核對，模型自己的回答不單獨算數。`,
+    overall: "全部模型、全部任務", passed: "通過次數", secs: "每個任務耗時中位數", s: (x) => `${x} 秒`,
+    tokens: "每個任務 token 中位數（輸入 + 輸出）", uncached: "未快取輸入 token 中位數", calls: "每個任務工具呼叫次數中位數",
+    perModel: "逐個模型", modelHead: "模型：通過 · 耗時中位數 · token 中位數",
+    perTask: "逐項任務", taskHead: "任務：通過 · 耗時中位數 · token 中位數",
+    cell: (p, n, s, k) => `${p}/${n} · ${s} 秒 · ${k} token`,
+    bold: "粗體：該列通過次數最多的工具，並列時取較快的。其他工具勝出的列也按實測結果照登。",
+    date: (d) => `測量日期 ${d}，測試機器見上方計分板下的說明。`,
+    whoH: "參與比較的工具",
+    who: [
+      "<b><a href=\"https://github.com/vercel-labs/agent-desktop\">agent-desktop</a></b>（Vercel Labs）：GitHub 上星號最多的獨立 computer use 命令列工具（2026-12-16 超過 2 萬星），以它自己的 MCP 服務方式執行，使用預設的無介面模式。",
+      "<b><a href=\"https://github.com/trycua/cua\">Cua Driver</a></b>：GitHub 上星號第二多的開源桌面 computer use 儲存庫 trycua/cua 裡的桌面驅動程式（2026-12-16 整個儲存庫超過 3 萬星），以它自己的 MCP 服務方式執行。",
+      "星號最多的桌面專案 <a href=\"https://github.com/bytedance/UI-TARS-desktop\">UI-TARS-desktop</a>（接近 4 萬星）是內建模型的完整 agent 應用程式，不向其他 agent 提供 MCP 服務，同樣的模型無法驅動它，所以沒有列入。只控制瀏覽器的專案也不在內，因為這些任務都在桌面應用程式裡。",
+    ],
+    method: `token 和耗時取自各 agent 命令列對整個任務的統計。測試方法、測試程式和重現方式見 <a href="${DOCS}">docs/benchmarks.md</a>（英文）。`,
+  },
+};

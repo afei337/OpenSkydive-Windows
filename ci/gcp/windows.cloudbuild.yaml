@@ -1,0 +1,23 @@
+# Build config of the Cloud Build webhook trigger osd-windows (setup.sh installs it inline, so a push cannot change
+# it). GitHub's push webhook gives the commit; this step checks the commit is on main (or is the pushed v* tag)
+# before it runs ci/gcp/windows.sh from that commit.
+steps:
+  - name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
+    entrypoint: bash
+    env: ["SHA=$_SHA", "REF=$_REF", "BEFORE=$_BEFORE", "BUILD_ID=$BUILD_ID"]
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        git clone -q https://github.com/Mars-CRM-Agent/OpenSkydive.git w && cd w
+        case "$$REF" in
+          refs/heads/main) git merge-base --is-ancestor "$$SHA" origin/main ;;
+          refs/tags/v*) test "$$(git rev-parse "$$REF^{commit}")" = "$$SHA" ;;
+          *) false ;;
+        esac || { echo "$$SHA is not on main or the tag $$REF"; exit 1; }
+        git checkout -q "$$SHA"
+        exec bash ci/gcp/windows.sh
+timeout: 3600s
+options:
+  logging: CLOUD_LOGGING_ONLY
+  substitutionOption: ALLOW_LOOSE # _DELETED is used only by the trigger filter

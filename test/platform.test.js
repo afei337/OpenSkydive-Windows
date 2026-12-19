@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { win32Platform, parseNetstat, windowsAppId } from "../src/platform/win32.js";
+import { win32Platform, parseNetstat, windowsAppId, appHandler } from "../src/platform/win32.js";
 import { darwin } from "../src/platform/darwin.js";
 import { sessionLines } from "../src/executor/native/doctor.js";
 import { axIsThin } from "../src/screentext.js";
@@ -52,7 +52,7 @@ test("Windows: the helper is spawned detached, hidden and unref'd; a custom pipe
   await assert.rejects(w.launchHelper("C:\\missing.exe"), /could not launch C:\\missing\.exe: ENOENT/);
 });
 
-test("Windows: the port's listener comes from netstat; restart refuses without an app to host the service", async () => {
+test("Windows: the port's listener comes from netstat; restart asks the app that hosts the service", async () => {
   const out = [
     "  Proto  Local Address          Foreign Address        State           PID",
     "  TCP    127.0.0.1:18790        127.0.0.1:50000        ESTABLISHED     11",
@@ -60,13 +60,28 @@ test("Windows: the port's listener comes from netstat; restart refuses without a
   ].join("\r\n");
   assert.equal(parseNetstat(out, 18790), 4242);
   assert.equal(parseNetstat(out, 1879), null);
-  const w = win({ runSync: () => Buffer.from(out) });
+  const REG = '\r\nHKEY_CURRENT_USER\\Software\\Classes\\openskydive\\shell\\open\\command\r\n    (Default)    REG_SZ    "C:\\Apps\\OpenSkydive\\OpenSkydive.exe" "%1"\r\n';
+  let registered = true;
+  const runSync = (cmd) => Buffer.from(cmd === "reg" ? (registered ? REG : "") : out);
+  const spawned = [];
+  const spawn = (exe, args, opts) => { spawned.push([exe, args, opts.detached]); const c = new EventEmitter(); c.unref = () => {}; queueMicrotask(() => c.emit("spawn")); return c; };
+  const w = win({ runSync, spawn });
   assert.equal(w.listener(18790), 4242);
+  assert.equal(appHandler(runSync), "C:\\Apps\\OpenSkydive\\OpenSkydive.exe");
+  assert.equal(w.restartHost, "OpenSkydive.exe");
   const err = console.error;
   const said = [];
   console.error = (m) => said.push(m);
-  try { assert.equal(await restart(18790, { os: w }), 1); } finally { console.error = err; }
-  assert.match(said[0], /no app hosts the service on this platform yet.*pid 4242 serves 18790.*openskydive serve/);
+  // No service ever answers on the port in this test: restart asks, waits, and says so.
+  try { assert.equal(await restart(18790, { os: w, waitMs: 300 }), 1); } finally { console.error = err; }
+  assert.deepEqual(spawned[0], ["C:\\Apps\\OpenSkydive\\OpenSkydive.exe", ["openskydive://restart?port=18790"], true]);
+  assert.match(said[0], /asked pid 4242 to stop.*is OpenSkydive\.exe running and hosting the service/);
+  // Settings and the other app links go the same way; without the app installed they fail plainly.
+  await w.openSettings();
+  await w.openAppLink("openskydive://set?language=en");
+  assert.deepEqual(spawned.slice(1).map((s) => s[1][0]), ["openskydive://settings", "openskydive://set?language=en"]);
+  registered = false;
+  await assert.rejects(w.openSettings(), /could not open OpenSkydive Settings: the OpenSkydive app for Windows is not installed/);
 });
 
 test("Windows: process start times are read once per pid", () => {
@@ -132,4 +147,15 @@ test("Windows AX text: title bar and panes are chrome, controls are content; lin
   assert.equal(parseAxLine("\t6 hyperlink Learn more").text, "Learn more");
   assert.deepEqual(parseAxLine("\t5 check box Word wrap"), { id: undefined, text: "Word wrap", label: "Word wrap" });
   assert.deepEqual(parseAxLine("\t\t\t7 text Description: Display is 0, ID: CalculatorResults"), { id: "CalculatorResults", text: "Display is 0", label: "Display is 0" });
+});
+
+test("macOS: open_app tries an unknown bundle id once more by its last part as the app's name", async () => {
+  const ran = [];
+  const known = new Set(["-b com.apple.Numbers", "-a Numbers", "-a TextEdit"]);
+  const run = (cmd, args, _o, cb) => { ran.push(args.join(" ")); cb(known.has(args.slice(-2).join(" ")) ? null : new Error("LSCopyApplicationURLsForBundleIdentifier() failed")); };
+  assert.equal(await darwin.openApp("com.apple.Numbers", {}, run), "com.apple.Numbers");
+  assert.equal(await darwin.openApp("com.apple.iWork.Numbers", {}, run), "Numbers");
+  assert.equal(await darwin.openApp("TextEdit", { front: true }, run), "TextEdit");
+  await assert.rejects(darwin.openApp("com.example.Nothing", {}, run), /^Error: open com\.example\.Nothing: LSCopyApplicationURLs/);
+  assert.deepEqual(ran, ["-g -b com.apple.Numbers", "-g -b com.apple.iWork.Numbers", "-g -a Numbers", "-a TextEdit", "-g -b com.example.Nothing", "-g -a Nothing"]);
 });

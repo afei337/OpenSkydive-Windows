@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>OpenSkydive</value></data>
+  <data name="Menu_OpenCommandBar" xml:space="preserve"><value>Open Command Bar  ({0})</value></data>
+  <data name="Menu_Stop" xml:space="preserve"><value>Stop  ({0})</value></data>
+  <data name="Menu_Requirements" xml:space="preserve"><value>Requirements…</value></data>
+  <data name="Menu_WhatsNew" xml:space="preserve"><value>What's New</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="Menu_ContactSupport" xml:space="preserve"><value>Contact Support…</value></data>
+  <data name="Menu_Quit" xml:space="preserve"><value>Quit OpenSkydive</value></data>
+  <data name="Service_Summary" xml:space="preserve"><value>Service: {0}</value></data>
+  <data name="Service_Probing" xml:space="preserve"><value>checking service…</value></data>
+  <data name="Service_ProbingPort" xml:space="preserve"><value>looking for it on port {0}…</value></data>
+  <data name="Service_Starting" xml:space="preserve"><value>starting…</value></data>
+  <data name="Service_External" xml:space="preserve"><value>running (managed outside the app) · {0}</value></data>
+  <data name="Service_Owned" xml:space="preserve"><value>running (hosted by the app) · {0}</value></data>
+  <data name="Service_Down" xml:space="preserve"><value>not running · {0}</value></data>
+  <data name="Service_NotFound" xml:space="preserve"><value>Node.js or the service files were not found</value></data>
+  <data name="Service_HealthTimeout" xml:space="preserve"><value>started, but /health does not answer</value></data>
+  <data name="Service_Exited" xml:space="preserve"><value>exited with status {0}</value></data>
+  <data name="Service_StatusLabel" xml:space="preserve"><value>Status</value></data>
+  <data name="Service_EndpointLabel" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="Service_VersionLabel" xml:space="preserve"><value>Version</value></data>
+  <data name="Service_ProviderLabel" xml:space="preserve"><value>Vision provider</value></data>
+  <data name="Service_ModelLabel" xml:space="preserve"><value>Model</value></data>
+  <data name="Service_StartedLabel" xml:space="preserve"><value>Started</value></data>
+  <data name="Service_HomeLabel" xml:space="preserve"><value>Development checkout</value></data>
+  <data name="Service_HomePlaceholder" xml:space="preserve"><value>Bundled service (default)</value></data>
+  <data name="Service_Restart" xml:space="preserve"><value>Restart service</value></data>
+  <data name="Service_OpenLog" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="Service_OwnedNote" xml:space="preserve"><value>The app hosts this service and stops it when you quit.</value></data>
+  <data name="Service_ExternalNote" xml:space="preserve"><value>Another process runs this service; restart it there to apply changes.</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>OpenSkydive Settings</value></data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>Search</value></data>
+  <data name="Pane_Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Pane_Account_Summary" xml:space="preserve"><value>Optional: hosted models, plans, sending logs to support and long-term memory across PCs.</value></data>
+  <data name="Account_OptionalNote" xml:space="preserve"><value>Signing in is optional. Every local feature works without an account.</value></data>
+  <data name="Sidebar_Probing" xml:space="preserve"><value>Looking for the service…</value></data>
+  <data name="Sidebar_Starting" xml:space="preserve"><value>Service starting…</value></data>
+  <data name="Sidebar_Running" xml:space="preserve"><value>Service running</value></data>
+  <data name="Sidebar_Stopped" xml:space="preserve"><value>Service stopped</value></data>
+  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>What we changed in OpenSkydive, newest first.</value></data>
+  <data name="Pane_General" xml:space="preserve"><value>General</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>How OpenSkydive appears on your PC and how it behaves while it controls apps.</value></data>
+  <data name="Pane_Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>The keys that open the command bar, start voice input and stop a running task.</value></data>
+  <data name="Pane_Voice" xml:space="preserve"><value>Voice</value></data>
+  <data name="Pane_Voice_Summary" xml:space="preserve"><value>Voice models to download and use, your vocabulary and how what you say is cleaned up.</value></data>
+  <data name="Pane_Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Pane_Model_Summary" xml:space="preserve"><value>The models that see the screen and plan each step, how the agent decides and what it remembers.</value></data>
+  <data name="Pane_Agents" xml:space="preserve"><value>Connected Agents</value></data>
+  <data name="Pane_Agents_Summary" xml:space="preserve"><value>The Windows command bar decider (Antigravity) and agents calling this PC's OpenSkydive service over MCP.</value></data>
+  <data name="Pane_Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Pane_Service_Summary" xml:space="preserve"><value>The local service that does the work: its status, endpoint, version and log.</value></data>
+  <data name="Pane_Requirements" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>The Windows runtime checks OpenSkydive needs to see and control apps for you.</value></data>
+  <data name="General_AppSection" xml:space="preserve"><value>App</value></data>
+  <data name="General_StartAtLogin" xml:space="preserve"><value>Start OpenSkydive at sign-in</value></data>
+  <data name="General_StartAtLoginDetail" xml:space="preserve"><value>Opt-in user startup entry; runs quietly in the system tray.</value></data>
+  <data name="General_Language" xml:space="preserve"><value>Interface language</value></data>
+  <data name="General_LanguageNote" xml:space="preserve"><value>Follows Windows display language unless overridden here.</value></data>
+  <data name="General_LanguageRelaunch" xml:space="preserve"><value>Saved. Relaunch OpenSkydive to apply the new language.</value></data>
+  <data name="Lang_System" xml:space="preserve"><value>System default</value></data>
+  <data name="General_BehaviorSection" xml:space="preserve"><value>While it works</value></data>
+  <data name="General_BarSize" xml:space="preserve"><value>Command bar size</value></data>
+  <data name="General_BarSizeDetail" xml:space="preserve"><value>Text and layout scale together (70% to 160%).</value></data>
+  <data name="General_BarSizeHint" xml:space="preserve"><value>Text and size change together. In the bar: Ctrl+- smaller, Ctrl+= larger, Ctrl+0 default; or say "make the bar smaller".</value></data>
+  <data name="General_MouseSpeed" xml:space="preserve"><value>Mouse speed</value></data>
+  <data name="General_MouseSpeedNote" xml:space="preserve"><value>Reserved: today every click happens in the background and the pointer never moves.</value></data>
+  <data name="General_HelpSection" xml:space="preserve"><value>Help</value></data>
+  <data name="General_HelpPrompt" xml:space="preserve"><value>Questions or problems?</value></data>
+  <data name="General_HelpDetail" xml:space="preserve"><value>Chat with the OpenSkydive team. Signed in, support sees your account; otherwise you chat as a visitor.</value></data>
+  <data name="Shortcuts_Section" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Shortcuts_Launcher" xml:space="preserve"><value>Open or close the command bar</value></data>
+  <data name="Shortcuts_Stop" xml:space="preserve"><value>Stop the current task</value></data>
+  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>Voice input key</value></data>
+  <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>Tap to talk and tap again to send, or hold while speaking.</value></data>
+  <data name="Shortcuts_Hint" xml:space="preserve"><value>Click a shortcut, then press the new keys (Esc cancels). Tap Left Ctrl on its own, anywhere, to open the bar and start talking; tap again to send. Or hold Left Ctrl while you talk and let go to send. Esc in the bar stops listening, then the task.</value></data>
+  <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>Restore default shortcuts</value></data>
+  <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows Speech</value></data>
+  <data name="Voice_Rewrite" xml:space="preserve"><value>Rewrite what I say before sending</value></data>
+  <data name="Voice_RewriteDetail" xml:space="preserve"><value>Fixes misheard words, adds punctuation and drops filler words.</value></data>
+  <data name="Voice_Vocabulary" xml:space="preserve"><value>Vocabulary</value></data>
+  <data name="Voice_VocabPlaceholder" xml:space="preserve"><value>Comma- or newline-separated terms and "heard =&gt; meant" fixes</value></data>
+  <data name="Model_ProviderSection" xml:space="preserve"><value>Provider</value></data>
+  <data name="Model_ActiveProvider" xml:space="preserve"><value>Active provider</value></data>
+  <data name="Model_Stream" xml:space="preserve"><value>Stream responses</value></data>
+  <data name="Model_AddProvider" xml:space="preserve"><value>Add provider</value></data>
+  <data name="Model_RemoveProvider" xml:space="preserve"><value>Remove</value></data>
+  <data name="Model_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Model_BaseUrl" xml:space="preserve"><value>Base URL</value></data>
+  <data name="Model_ModelName" xml:space="preserve"><value>Model</value></data>
+  <data name="Model_Coordinates" xml:space="preserve"><value>Coordinates</value></data>
+  <data name="Model_ApiKeyEnv" xml:space="preserve"><value>API key environment variable</value></data>
+  <data name="Model_ApiKeyPlaceholder" xml:space="preserve"><value>none (local)</value></data>
+  <data name="Model_AgentSection" xml:space="preserve"><value>Agent</value></data>
+  <data name="Model_Decider" xml:space="preserve"><value>Decider</value></data>
+  <data name="Model_AgyModel" xml:space="preserve"><value>Antigravity model</value></data>
+  <data name="Model_AgyDefault" xml:space="preserve"><value>Default (agy setting)</value></data>
+  <data name="Model_Speed" xml:space="preserve"><value>Model speed</value></data>
+  <data name="Model_Instructions" xml:space="preserve"><value>Custom instructions</value></data>
+  <data name="Model_ConfigPath" xml:space="preserve"><value>Config file: {0}</value></data>
+  <data name="Model_SaveRestart" xml:space="preserve"><value>Save and restart service</value></data>
+  <data name="Agents_DeciderSection" xml:space="preserve"><value>Command bar decider (Windows)</value></data>
+  <data name="Agents_AntigravityTitle" xml:space="preserve"><value>Antigravity (agy)</value></data>
+  <data name="Agents_AntigravityHint" xml:space="preserve"><value>Install agy CLI and sign in once, then run openskydive antigravity.</value></data>
+  <data name="Agents_AntigravityCmd" xml:space="preserve"><value>Run `openskydive antigravity` in your signed-in desktop session to attach Antigravity as the command bar decider (registers MCP server `openskydive-decider`).</value></data>
+  <data name="Agents_Attached" xml:space="preserve"><value>Attached</value></data>
+  <data name="Agents_Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="Agents_NotInstalled" xml:space="preserve"><value>Not found</value></data>
+  <data name="Agents_McpSection" xml:space="preserve"><value>MCP clients</value></data>
+  <data name="Agents_Empty" xml:space="preserve"><value>No agent has called the service yet.</value></data>
+  <data name="Agents_BuiltIn" xml:space="preserve"><value>OpenSkydive command bar (built-in agent)</value></data>
+  <data name="Agents_Unnamed" xml:space="preserve"><value>Unnamed MCP client</value></data>
+  <data name="Agents_Runs" xml:space="preserve"><value>{0} runs</value></data>
+  <data name="Agents_Calls" xml:space="preserve"><value>{0} calls</value></data>
+  <data name="Agents_EndpointHint" xml:space="preserve"><value>Register an agent with its MCP config pointing at http://127.0.0.1:{0}/mcp.</value></data>
+  <data name="Requirements_Checking" xml:space="preserve"><value>Checking Windows environment…</value></data>
+  <data name="Req_Helper" xml:space="preserve"><value>Native helper (openskydive-native.exe)</value></data>
+  <data name="Req_HelperAnswering" xml:space="preserve"><value>Found and answering on named pipe</value></data>
+  <data name="Req_HelperMissing" xml:space="preserve"><value>Not found next to the service or in %LOCALAPPDATA%\Programs\OpenSkydive</value></data>
+  <data name="Req_Session" xml:space="preserve"><value>Interactive desktop session</value></data>
+  <data name="Req_SessionOk" xml:space="preserve"><value>Active desktop session {0}</value></data>
+  <data name="Req_SessionFail" xml:space="preserve"><value>Non-interactive session (Session 0); launch from the signed-in desktop</value></data>
+  <data name="Req_Integrity" xml:space="preserve"><value>Normal integrity level</value></data>
+  <data name="Req_IntegrityOk" xml:space="preserve"><value>Medium integrity (not elevated)</value></data>
+  <data name="Req_IntegrityWarn" xml:space="preserve"><value>Running at {0} integrity; run unelevated at medium integrity</value></data>
+  <data name="Req_Antigravity" xml:space="preserve"><value>Antigravity CLI (agy.exe)</value></data>
+  <data name="Req_AntigravityMissing" xml:space="preserve"><value>Optional: install agy to use Antigravity as the command bar decider</value></data>
+  <data name="Requirements_Recheck" xml:space="preserve"><value>Re-check</value></data>
+  <data name="Requirements_ReviewOnboarding" xml:space="preserve"><value>Open welcome guide…</value></data>
+  <data name="Requirements_NoTccNote" xml:space="preserve"><value>Windows needs no per-app accessibility or screen recording grants. Keep OpenSkydive running in your signed-in desktop session at normal integrity.</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="Status_Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Onboarding_Title" xml:space="preserve"><value>Welcome to OpenSkydive</value></data>
+  <data name="Onb_WelcomeTitle" xml:space="preserve"><value>Hand it the busywork</value></data>
+  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>Say or type a task. OpenSkydive does it in the apps you already use, while you keep working.</value></data>
+  <data name="Onb_Feature1" xml:space="preserve"><value>Ask in your own words, by voice or by typing</value></data>
+  <data name="Onb_Feature2" xml:space="preserve"><value>Works in apps behind your windows</value></data>
+  <data name="Onb_Feature3" xml:space="preserve"><value>Your pointer and keyboard stay yours</value></data>
+  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>Ask OpenSkydive…</value></data>
+  <data name="Onb_DemoTask" xml:space="preserve"><value>Add oat milk, lemons and basil to my groceries</value></data>
+  <data name="Onb_DemoStatus" xml:space="preserve"><value>Background automation keeps your cursor and active window undisturbed.</value></data>
+  <data name="Onb_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Onb_GiveHand" xml:space="preserve"><value>Give OpenSkydive a hand</value></data>
+  <data name="Onb_ReqTitle" xml:space="preserve"><value>Ready on Windows</value></data>
+  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>No privacy prompts needed. OpenSkydive verifies its native helper, interactive desktop session and normal integrity.</value></data>
+  <data name="Onb_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Onb_SetUpLater" xml:space="preserve"><value>Set up later</value></data>
+  <data name="Onb_ShortcutsTitle" xml:space="preserve"><value>Call it from anywhere</value></data>
+  <data name="Onb_ShortcutsSubtitle" xml:space="preserve"><value>Change these keys any time in Settings › Shortcuts.</value></data>
+  <data name="Onb_KeyOpen" xml:space="preserve"><value>Open or close the command bar from any app</value></data>
+  <data name="Onb_KeyVoice" xml:space="preserve"><value>Tap to talk and tap again to send, or hold it while you speak</value></data>
+  <data name="Onb_KeyStop" xml:space="preserve"><value>Stop a running task at once</value></data>
+  <data name="Onb_StartUsing" xml:space="preserve"><value>Start using OpenSkydive</value></data>
+  <data name="WhatsNew_Title" xml:space="preserve"><value>What's New</value></data>
+  <data name="WhatsNew_New" xml:space="preserve"><value>New</value></data>
+  <data name="WhatsNew_Improved" xml:space="preserve"><value>Improved</value></data>
+  <data name="WhatsNew_Fixed" xml:space="preserve"><value>Fixed</value></data>
+  <data name="Support_Title" xml:space="preserve"><value>OpenSkydive Support</value></data>
+  <data name="Support_Loading" xml:space="preserve"><value>Connecting to support…</value></data>
+  <data name="Support_SignedIn" xml:space="preserve"><value>Signed-in account</value></data>
+  <data name="Support_Visitor" xml:space="preserve"><value>Visitor</value></data>
+  <data name="Support_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Support_OpenWeb" xml:space="preserve"><value>Open website</value></data>
+  <data name="Support_Failed" xml:space="preserve"><value>Could not load the support chat. Check your network and retry.</value></data>
+  <data name="Support_WebViewUnavailable" xml:space="preserve"><value>WebView2 runtime is not available on this PC. Open the website instead.</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Common_Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="Menu_CheckForUpdates" xml:space="preserve"><value>Check for Updates…</value></data>
+  <data name="Menu_UpdateAvailable" xml:space="preserve"><value>Update Available (v{0})…</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>OpenSkydive is up to date</value></data>
+  <data name="Update_UpToDateDetail" xml:space="preserve"><value>Version {0} is the newest release.</value></data>
+  <data name="Update_Failed" xml:space="preserve"><value>Could not check for updates</value></data>
+  <data name="Update_FailedDetail" xml:space="preserve"><value>Check your connection and try again.</value></data>
+  <data name="Bar_Placeholder" xml:space="preserve"><value>Tell OpenSkydive what to do</value></data>
+  <data name="Bar_Ears" xml:space="preserve"><value>I'm all ears…</value></data>
+  <data name="Bar_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Bar_CaptionSteer" xml:space="preserve"><value>Steering the running task</value></data>
+  <data name="Bar_CaptionContinue" xml:space="preserve"><value>Continuing the last task · Ctrl+N for a new one</value></data>
+  <data name="Bar_CaptionNewReplaces" xml:space="preserve"><value>New task · replaces the running one</value></data>
+  <data name="Bar_CaptionNew" xml:space="preserve"><value>New task</value></data>
+  <data name="Bar_PlaceholderSteer" xml:space="preserve"><value>Add a correction, or press Esc to stop</value></data>
+  <data name="Bar_PlaceholderContinue" xml:space="preserve"><value>Follow up on the last task</value></data>
+  <data name="Bar_AgentPill" xml:space="preserve"><value>Agent · {0}</value></data>
+  <data name="Bar_Ready" xml:space="preserve"><value>{0} · {1} · ready</value></data>
+  <data name="Bar_Model" xml:space="preserve"><value>model</value></data>
+  <data name="Bar_Offline" xml:space="preserve"><value>Service offline · tasks will queue</value></data>
+  <data name="Bar_MoreRunning" xml:space="preserve"><value>+{0} more running</value></data>
+  <data name="Bar_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Bar_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Bar_Output" xml:space="preserve"><value>Output</value></data>
+  <data name="Bar_Planning" xml:space="preserve"><value>Planning…</value></data>
+  <data name="Bar_Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Badge_OpenBar" xml:space="preserve"><value>Open the command bar</value></data>
+  <data name="Badge_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Bar_Steering" xml:space="preserve"><value>Steering: {0}</value></data>
+  <data name="Bar_Continuing" xml:space="preserve"><value>Continuing: {0}</value></data>
+  <data name="Bar_Queued" xml:space="preserve"><value>Queued: {0} ({1})</value></data>
+  <data name="Bar_ServiceStopped" xml:space="preserve"><value>The service stopped during this run. Try again once it is back.</value></data>
+  <data name="Bar_RunLost" xml:space="preserve"><value>The run ended without a result: the service restarted. Try again.</value></data>
+  <data name="Bar_Unlimited" xml:space="preserve"><value>unlimited</value></data>
+  <data name="Bar_Left" xml:space="preserve"><value>{0} left</value></data>
+  <data name="Bar_Used" xml:space="preserve"><value> · {0} used</value></data>
+  <data name="Bar_QuotaUnknown" xml:space="preserve"><value>quota unknown</value></data>
+  <data name="Step_VerbInApp" xml:space="preserve"><value>{0} in {1}</value></data>
+  <data name="Step_Typing" xml:space="preserve"><value>Typing “{0}”</value></data>
+  <data name="Step_TypingInApp" xml:space="preserve"><value>Typing “{0}” in {1}</value></data>
+  <data name="Step_VerbLabel" xml:space="preserve"><value>{0} “{1}”</value></data>
+  <data name="Step_VerbLabelInApp" xml:space="preserve"><value>{0} “{1}” in {2}</value></data>
+  <data name="Agent_DeciderMode" xml:space="preserve"><value>Decider mode</value></data>
+  <data name="Agent_Auto" xml:space="preserve"><value>Auto (MCP agent if attached)</value></data>
+  <data name="Agent_McpOnly" xml:space="preserve"><value>MCP agent only</value></data>
+  <data name="Agent_BuiltIn" xml:space="preserve"><value>Built-in planner</value></data>
+  <data name="Agent_Attached" xml:space="preserve"><value>Attached MCP agents</value></data>
+  <data name="Agent_BuiltInModel" xml:space="preserve"><value>Built-in planner model</value></data>
+  <data name="Voice_Listening" xml:space="preserve"><value>Listening…</value></data>
+  <data name="Voice_KeepsStopping" xml:space="preserve"><value>Voice input keeps stopping</value></data>
+  <data name="Voice_Rewriting" xml:space="preserve"><value>Rewriting: {0}</value></data>
+  <data name="Voice_Checking" xml:space="preserve"><value>Checking: {0}</value></data>
+  <data name="Voice_NotForMe" xml:space="preserve"><value>Not for me: {0}</value></data>
+  <data name="Voice_Sent" xml:space="preserve"><value>Sent: {0}</value></data>
+  <data name="Voice_ListeningDoubao" xml:space="preserve"><value>Listening · Doubao (Volcengine)</value></data>
+  <data name="Voice_ListeningIn" xml:space="preserve"><value>Listening in {0} · on this PC</value></data>
+  <data name="Voice_FallbackWindows" xml:space="preserve"><value>{0} isn't ready · listening in {1} with Windows speech</value></data>
+  <data name="Voice_Unavailable" xml:space="preserve"><value>Speech recognition is unavailable ({0})</value></data>
+  <data name="Voice_OnlineSpeechOff" xml:space="preserve"><value>Windows speech needs Online speech recognition: turn it on in Settings › Privacy &amp; security › Speech</value></data>
+  <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>Doubao voice needs an App ID and Access Token in Settings</value></data>
+  <data name="Shortcuts_Press" xml:space="preserve"><value>Press a shortcut…</value></data>
+  <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} is taken by another app. Pick another shortcut.</value></data>
+  <data name="Key_LeftCtrl" xml:space="preserve"><value>Left Ctrl</value></data>
+  <data name="Key_RightAlt" xml:space="preserve"><value>Right Alt</value></data>
+  <data name="Key_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Demo_Groceries" xml:space="preserve"><value>Groceries</value></data>
+  <data name="Demo_Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Demo_Bread" xml:space="preserve"><value>Bread</value></data>
+  <data name="Demo_Eggs" xml:space="preserve"><value>Eggs</value></data>
+  <data name="Demo_OatMilk" xml:space="preserve"><value>Oat milk</value></data>
+  <data name="Demo_Lemons" xml:space="preserve"><value>Lemons</value></data>
+  <data name="Demo_Basil" xml:space="preserve"><value>Basil</value></data>
+  <data name="Demo_NewItem" xml:space="preserve"><value>New item</value></data>
+  <data name="Demo_Adding" xml:space="preserve"><value>Adding to Groceries…</value></data>
+  <data name="Demo_Done" xml:space="preserve"><value>Done · 3 items added</value></data>
+  <data name="Demo_Screenshots" xml:space="preserve"><value>Screenshots</value></data>
+  <data name="Demo_RenameTask" xml:space="preserve"><value>Rename these screenshots by date</value></data>
+  <data name="Demo_Renaming" xml:space="preserve"><value>Renaming screenshots · step 3</value></data>
+  <data name="Onb_PageN" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="Word_Planning" xml:space="preserve"><value>Planning</value></data>
+  <data name="Word_Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Word_Acting" xml:space="preserve"><value>Acting</value></data>
+  <data name="Word_Observing" xml:space="preserve"><value>Observing</value></data>
+  <data name="Word_Thinking" xml:space="preserve"><value>Thinking</value></data>
+  <data name="Word_Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Word_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Word_Step" xml:space="preserve"><value>Step</value></data>
+  <data name="Word_Click" xml:space="preserve"><value>Click</value></data>
+  <data name="Word_DoubleClick" xml:space="preserve"><value>Double Click</value></data>
+  <data name="Word_RightClick" xml:space="preserve"><value>Right Click</value></data>
+  <data name="Word_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Word_Key" xml:space="preserve"><value>Key</value></data>
+  <data name="Word_PressKey" xml:space="preserve"><value>Press Key</value></data>
+  <data name="Word_Scroll" xml:space="preserve"><value>Scroll</value></data>
+  <data name="Word_Drag" xml:space="preserve"><value>Drag</value></data>
+  <data name="Word_Strokes" xml:space="preserve"><value>Strokes</value></data>
+  <data name="Word_Draw" xml:space="preserve"><value>Draw</value></data>
+  <data name="Word_LocateClick" xml:space="preserve"><value>Locate Click</value></data>
+  <data name="Word_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Word_Chart" xml:space="preserve"><value>Chart</value></data>
+  <data name="Word_Note" xml:space="preserve"><value>Note</value></data>
+  <data name="Word_Shift" xml:space="preserve"><value>Shift</value></data>
+  <data name="Word_Wait" xml:space="preserve"><value>Wait</value></data>
+  <data name="Word_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Word_Quit" xml:space="preserve"><value>Quit</value></data>
+  <data name="Word_Observe" xml:space="preserve"><value>Observe</value></data>
+  <data name="Word_Act" xml:space="preserve"><value>Act</value></data>
+  <data name="Word_local" xml:space="preserve"><value>local</value></data>
+  <data name="Word_hosted" xml:space="preserve"><value>hosted</value></data>
+  <data name="Word_streaming" xml:space="preserve"><value>streaming</value></data>
+  <data name="Preview_Task" xml:space="preserve"><value>Open Calculator and add 12 and 44</value></data>
+  <data name="Preview_Clicking" xml:space="preserve"><value>Clicking “+” in Calculator</value></data>
+  <data name="Preview_Steer" xml:space="preserve"><value>Also add 7</value></data>
+  <data name="Bar_VoicePill" xml:space="preserve"><value>Voice · {0}</value></data>
+  <data name="Bar_VoiceHelp" xml:space="preserve"><value>Click to pick the voice input model. Set each one up in Settings &gt; Voice.</value></data>
+  <data name="Service_McpToolsLabel" xml:space="preserve"><value>MCP tools</value></data>
+  <data name="VoiceMenu_Model" xml:space="preserve"><value>Voice input model</value></data>
+  <data name="VoiceMenu_Windows" xml:space="preserve"><value>Windows · on this PC</value></data>
+  <data name="VoiceMenu_Doubao" xml:space="preserve"><value>Doubao streaming ASR 2.0 · Volcengine</value></data>
+  <data name="VoiceMenu_SetUp" xml:space="preserve"><value>Set up…</value></data>
+  <data name="VoiceMenu_Download" xml:space="preserve"><value>Download local models…</value></data>
+  <data name="VoiceMenu_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="VoiceMenu_Settings" xml:space="preserve"><value>Voice settings…</value></data>
+  <data name="VoiceMenu_LocalRemoved" xml:space="preserve"><value>Local · removed</value></data>
+  <data name="VoiceMenu_NotDownloaded" xml:space="preserve"><value>{0} · not downloaded</value></data>
+  <data name="VoiceMenu_Doubao20" xml:space="preserve"><value>Doubao 2.0</value></data>
+  <data name="VoiceMenu_DoubaoNotSetUp" xml:space="preserve"><value>Doubao · not set up</value></data>
+  <data name="Voice_Automatic" xml:space="preserve"><value>Automatic (follow the input method)</value></data>
+  <data name="Voice_Local" xml:space="preserve"><value>Local</value></data>
+  <data name="Voice_ListeningLocal" xml:space="preserve"><value>Listening · {0} · on this computer</value></data>
+  <data name="Voice_LocalError" xml:space="preserve"><value>Local voice model: {0}</value></data>
+  <data name="Voice_ServiceTooOld" xml:space="preserve"><value>The running service has no local voice models yet. Restart it in Settings &gt; Service.</value></data>
+  <data name="Voice_ServiceRefused" xml:space="preserve"><value>The service refused the request</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>The OpenSkydive service is not reachable</value></data>
+  <data name="Voice_ModelsTitle" xml:space="preserve"><value>Voice models</value></data>
+  <data name="Voice_ModelsNote" xml:space="preserve"><value>Pick the model that hears you. Local models stay on this computer; online models send audio to their provider.</value></data>
+  <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>Online models run in the provider's cloud: strong accuracy, but they need the network and send your audio there.</value></data>
+  <data name="Voice_ModelsLocalNote" xml:space="preserve"><value>Local models run on this computer: private, and they work offline once downloaded.</value></data>
+  <data name="Voice_FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Voice_FilterOnline" xml:space="preserve"><value>Online</value></data>
+  <data name="Voice_FilterApi" xml:space="preserve"><value>API key</value></data>
+  <data name="Voice_FilterFast" xml:space="preserve"><value>Fast</value></data>
+  <data name="Voice_FilterAccurate" xml:space="preserve"><value>Accurate</value></data>
+  <data name="Voice_Punctuation" xml:space="preserve"><value>Punctuation</value></data>
+  <data name="Voice_Accuracy" xml:space="preserve"><value>Accuracy</value></data>
+  <data name="Voice_Speed" xml:space="preserve"><value>Speed</value></data>
+  <data name="Voice_RealTime" xml:space="preserve"><value>Real-time</value></data>
+  <data name="Voice_AfterPause" xml:space="preserve"><value>After each pause</value></data>
+  <data name="Voice_AddedByYou" xml:space="preserve"><value>Added by you</value></data>
+  <data name="Voice_InUse" xml:space="preserve"><value>In use</value></data>
+  <data name="Voice_Use" xml:space="preserve"><value>Use</value></data>
+  <data name="Voice_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Voice_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Voice_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Voice_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Voice_WindowsBadge" xml:space="preserve"><value>Built into Windows</value></data>
+  <data name="Voice_WindowsDetail" xml:space="preserve"><value>**Streams as you talk**; one language per take.</value></data>
+  <data name="Voice_DoubaoName" xml:space="preserve"><value>Doubao streaming ASR 2.0</value></data>
+  <data name="Voice_DoubaoBadge" xml:space="preserve"><value>Best for Chinese</value></data>
+  <data name="Voice_DoubaoDetail" xml:space="preserve"><value>Volcengine's cloud model: **strong on Chinese, names and mixed speech**. Audio is sent to Volcengine.</value></data>
+  <data name="Voice_ChineseEnglish" xml:space="preserve"><value>Chinese, English</value></data>
+  <data name="Voice_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Voice_SetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="Voice_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Voice_DoubaoAppIdPlaceholder" xml:space="preserve"><value>App ID (optional, legacy console)</value></data>
+  <data name="Voice_DoubaoKeyPlaceholder" xml:space="preserve"><value>API Key or Access Token</value></data>
+  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>Key saved in Windows Credential Manager. Speech uses Doubao streaming ASR 2.0 with dual-pass correction and semantic smoothing.</value></data>
+  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>From the Volcengine speech console: paste an API Key (leave App ID blank), or enter the legacy console's App ID and Access Token. Speech is sent to Volcengine.</value></data>
+  <data name="Voice_AddModel" xml:space="preserve"><value>Add model…</value></data>
+  <data name="Voice_AddFolder" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Voice_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Voice_DownloadLink" xml:space="preserve"><value>Download link</value></data>
+  <data name="Voice_Sha256" xml:space="preserve"><value>SHA-256 (optional)</value></data>
+  <data name="Voice_AddAndDownload" xml:space="preserve"><value>Add and download</value></data>
+  <data name="Voice_LocalFooter" xml:space="preserve"><value>Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt.</value></data>
+  <data name="Voice_LocalFooterRuntime" xml:space="preserve"><value>Local models recognise speech on this computer, with no account and no network once downloaded. Any sherpa-onnx model works: streaming transducer, paraformer or CTC models, and Whisper, SenseVoice or Parakeet, with their tokens.txt. The first download adds the runtime ({0}).</value></data>
+  <data name="Voice_SectionVoice" xml:space="preserve"><value>Voice</value></data>
+  <data name="Voice_ListenOnOpen" xml:space="preserve"><value>Start listening when the command bar opens</value></data>
+  <data name="Voice_LangMul" xml:space="preserve"><value>Many languages</value></data>
+  <data name="Voice_ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="Rt_XASRChineseEnglish" xml:space="preserve"><value>X-ASR Chinese–English</value></data>
+  <data name="Rt_StreamsasyoutalkinChineseandEnglishmixedwithpunctuationint8160mschunks" xml:space="preserve"><value>**Streams as you talk** in Chinese and English mixed, **with punctuation**; int8, 160 ms chunks</value></data>
+  <data name="Rt_ZipformerChinese14M" xml:space="preserve"><value>Zipformer Chinese 14M</value></data>
+  <data name="Rt_SmallandfastforslowerMacsandPCsChineseonly" xml:space="preserve"><value>**Small and fast**, for slower Macs and PCs; Chinese only</value></data>
+  <data name="Rt_BestforChineseandEnglish" xml:space="preserve"><value>Best for Chinese and English</value></data>
+  <data name="Rt_MostaccurateforChinese" xml:space="preserve"><value>Most accurate for Chinese</value></data>
+  <data name="Rt_Mostlanguages" xml:space="preserve"><value>Most languages</value></data>
+  <data name="Rt_BestforEnglish" xml:space="preserve"><value>Best for English</value></data>
+  <data name="Rt_Smallest" xml:space="preserve"><value>Smallest</value></data>
+  <data name="Rt_SenseVoiceSmall" xml:space="preserve"><value>SenseVoice Small</value></data>
+  <data name="Rt_Whisperlargev3turbo" xml:space="preserve"><value>Whisper large-v3 turbo</value></data>
+  <data name="Rt_Whisperbase" xml:space="preserve"><value>Whisper base</value></data>
+  <data name="Rt_ParakeetTDT110M" xml:space="preserve"><value>Parakeet TDT 110M</value></data>
+  <data name="Rt_VeryaccurateonChinesealsoCantoneseEnglishJapaneseandKoreanwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**Very accurate on Chinese**, also Cantonese, English, Japanese and Korean, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI's open-source Whisper**: about 100 languages, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**A small Whisper** for slower computers; about 100 languages; the text appears after each pause</value></data>
+  <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA's fast English model**, **with punctuation**; the text appears after each pause</value></data>
+  <data name="Voice_MarsName" xml:space="preserve"><value>Mars Voice</value></data>
+  <data name="VoiceMenu_Mars" xml:space="preserve"><value>Mars Voice · cloud</value></data>
+  <data name="VoiceMenu_MarsSignInTitle" xml:space="preserve"><value>Mars Voice · sign in</value></data>
+  <data name="VoiceMenu_PlanCredits" xml:space="preserve"><value>Plan credits</value></data>
+  <data name="VoiceMenu_SignIn" xml:space="preserve"><value>Sign in…</value></data>
+  <data name="Voice_SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Voice_ChoosePlan" xml:space="preserve"><value>Choose a plan</value></data>
+  <data name="Voice_ListeningMars" xml:space="preserve"><value>Listening · Mars Voice · cloud</value></data>
+  <data name="Voice_MarsBadge" xml:space="preserve"><value>Included with your plan</value></data>
+  <data name="Voice_MarsDetail" xml:space="preserve"><value>OpenSkydive's cloud model: **streams as you talk** in Chinese and English, **with punctuation**, and knows **your vocabulary**. Audio is sent to the OpenSkydive account server; it uses your plan's credits.</value></data>
+  <data name="Voice_PrefixedError" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>Sign in to OpenSkydive to use Mars Voice</value></data>
+  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>Sign in to OpenSkydive again to use Mars Voice</value></data>
+  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars Voice needs an OpenSkydive plan</value></data>
+  <data name="Rt_Thismonthscreditsareusedup" xml:space="preserve"><value>This month's credits are used up</value></data>
+  <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars Voice is unavailable right now</value></data>
+  <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>Mars Voice could not be reached</value></data>
+  <data name="Rt_MarsVoicecouldnothearthatTryagain" xml:space="preserve"><value>Mars Voice could not hear that. Try again</value></data>
+</root>

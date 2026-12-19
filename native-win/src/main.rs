@@ -7,7 +7,10 @@
 
 mod appname;
 mod axfmt;
+mod cover;
 mod error;
+mod instance;
+mod lanes;
 mod ocrtext;
 mod proto;
 mod raster;

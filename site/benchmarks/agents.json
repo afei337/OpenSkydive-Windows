@@ -1,0 +1,321 @@
+{
+ "schema": 1,
+ "suite": "agent-tasks-v1",
+ "at": "2026-12-16T19:42:52.498Z",
+ "reps": 3,
+ "tasks": [
+  "calculator",
+  "textedit",
+  "settings"
+ ],
+ "tools": {
+  "openskydive": {
+   "name": "OpenSkydive"
+  },
+  "agent-desktop": {
+   "name": "agent-desktop (20k+ ★)"
+  },
+  "cua-driver": {
+   "name": "Cua Driver (30k+ ★)"
+  }
+ },
+ "models": [
+  {
+   "id": "claude-opus-5-5",
+   "name": "Claude Opus 5.5",
+   "cli": "Claude Code"
+  },
+  {
+   "id": "claude-sonnet-5-5",
+   "name": "Claude Sonnet 5.5",
+   "cli": "Claude Code"
+  },
+  {
+   "id": "gpt-6.3-astra",
+   "name": "GPT-6.3 Astra",
+   "cli": "Codex CLI"
+  },
+  {
+   "id": "gemini-4-neon-medium",
+   "name": "Gemini 4 Neon",
+   "cli": "Antigravity CLI"
+  }
+ ],
+ "byModel": {
+  "claude-opus-5-5": {
+   "openskydive": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 6.4,
+    "medianTokens": 15363,
+    "medianUncachedInput": 4085,
+    "medianOutput": 222,
+    "medianToolCalls": 1,
+    "medianCostUsd": 0.038
+   },
+   "agent-desktop": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 13.3,
+    "medianTokens": 91128,
+    "medianUncachedInput": 5359,
+    "medianOutput": 433,
+    "medianToolCalls": 3,
+    "medianCostUsd": 0.064
+   },
+   "cua-driver": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 27.1,
+    "medianTokens": 270973,
+    "medianUncachedInput": 14342,
+    "medianOutput": 989,
+    "medianToolCalls": 7,
+    "medianCostUsd": 0.186
+   }
+  },
+  "claude-sonnet-5-5": {
+   "openskydive": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 6.5,
+    "medianTokens": 18087,
+    "medianUncachedInput": 4095,
+    "medianOutput": 211,
+    "medianToolCalls": 1,
+    "medianCostUsd": 0.021
+   },
+   "agent-desktop": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 6.6,
+    "medianTokens": 68885,
+    "medianUncachedInput": 12091,
+    "medianOutput": 280,
+    "medianToolCalls": 2,
+    "medianCostUsd": 0.054
+   },
+   "cua-driver": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 24.5,
+    "medianTokens": 288689,
+    "medianUncachedInput": 46820,
+    "medianOutput": 545,
+    "medianToolCalls": 5,
+    "medianCostUsd": 0.215
+   }
+  },
+  "gpt-6.3-astra": {
+   "openskydive": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 18.6,
+    "medianTokens": 67869,
+    "medianUncachedInput": 5845,
+    "medianOutput": 195,
+    "medianToolCalls": 2,
+    "medianCostUsd": null
+   },
+   "agent-desktop": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 24.1,
+    "medianTokens": 74390,
+    "medianUncachedInput": 6746,
+    "medianOutput": 294,
+    "medianToolCalls": 6,
+    "medianCostUsd": null
+   },
+   "cua-driver": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 25.6,
+    "medianTokens": 78254,
+    "medianUncachedInput": 8908,
+    "medianOutput": 323,
+    "medianToolCalls": 4,
+    "medianCostUsd": null
+   }
+  },
+  "gemini-4-neon-medium": {
+   "openskydive": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 87.3,
+    "medianTokens": 51715,
+    "medianUncachedInput": 23182,
+    "medianOutput": 3751,
+    "medianToolCalls": 4,
+    "medianCostUsd": null
+   },
+   "agent-desktop": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 65.8,
+    "medianTokens": 46756,
+    "medianUncachedInput": 21130,
+    "medianOutput": 2980,
+    "medianToolCalls": 6,
+    "medianCostUsd": null
+   },
+   "cua-driver": {
+    "runs": 9,
+    "passed": 9,
+    "medianSecs": 170.7,
+    "medianTokens": 153232,
+    "medianUncachedInput": 37948,
+    "medianOutput": 6739,
+    "medianToolCalls": 20,
+    "medianCostUsd": null
+   }
+  }
+ },
+ "byTask": {
+  "calculator": {
+   "openskydive": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 13.3,
+    "medianTokens": 38416.5,
+    "medianUncachedInput": 6713,
+    "medianOutput": 234.5,
+    "medianToolCalls": 1,
+    "medianCostUsd": 0.033
+   },
+   "agent-desktop": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 22,
+    "medianTokens": 124859,
+    "medianUncachedInput": 28384.5,
+    "medianOutput": 867,
+    "medianToolCalls": 9,
+    "medianCostUsd": 0.132
+   },
+   "cua-driver": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 60.4,
+    "medianTokens": 313554,
+    "medianUncachedInput": 51797,
+    "medianOutput": 1710.5,
+    "medianToolCalls": 18,
+    "medianCostUsd": 0.34
+   }
+  },
+  "textedit": {
+   "openskydive": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 14.2,
+    "medianTokens": 30910,
+    "medianUncachedInput": 6601,
+    "medianOutput": 375.5,
+    "medianToolCalls": 2,
+    "medianCostUsd": 0.028
+   },
+   "agent-desktop": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 18.5,
+    "medianTokens": 68890,
+    "medianUncachedInput": 6492.5,
+    "medianOutput": 366,
+    "medianToolCalls": 3,
+    "medianCostUsd": 0.043
+   },
+   "cua-driver": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 25.7,
+    "medianTokens": 174242.5,
+    "medianUncachedInput": 19170,
+    "medianOutput": 628.5,
+    "medianToolCalls": 5,
+    "medianCostUsd": 0.178
+   }
+  },
+  "settings": {
+   "openskydive": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 10.1,
+    "medianTokens": 20873,
+    "medianUncachedInput": 4151.5,
+    "medianOutput": 176.5,
+    "medianToolCalls": 1,
+    "medianCostUsd": 0.035
+   },
+   "agent-desktop": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 16.9,
+    "medianTokens": 55526,
+    "medianUncachedInput": 11632.5,
+    "medianOutput": 317,
+    "medianToolCalls": 3,
+    "medianCostUsd": 0.054
+   },
+   "cua-driver": {
+    "runs": 12,
+    "passed": 12,
+    "medianSecs": 20.5,
+    "medianTokens": 152975.5,
+    "medianUncachedInput": 22167,
+    "medianOutput": 646.5,
+    "medianToolCalls": 5.5,
+    "medianCostUsd": 0.167
+   }
+  }
+ },
+ "overall": {
+  "openskydive": {
+   "runs": 36,
+   "passed": 36,
+   "medianSecs": 12.2,
+   "medianTokens": 21857,
+   "medianUncachedInput": 6406.5,
+   "medianOutput": 236.5,
+   "medianToolCalls": 1,
+   "medianCostUsd": 0.033
+  },
+  "agent-desktop": {
+   "runs": 36,
+   "passed": 36,
+   "medianSecs": 18.9,
+   "medianTokens": 73378,
+   "medianUncachedInput": 9819.5,
+   "medianOutput": 420.5,
+   "medianToolCalls": 4,
+   "medianCostUsd": 0.054
+  },
+  "cua-driver": {
+   "runs": 36,
+   "passed": 36,
+   "medianSecs": 38.8,
+   "medianTokens": 228887,
+   "medianUncachedInput": 30184,
+   "medianOutput": 814.5,
+   "medianToolCalls": 8,
+   "medianCostUsd": 0.214
+  }
+ },
+ "stamp": {
+  "commit": "0745034e8f5e",
+  "dirty": false,
+  "machine": {
+   "model": "Mac17,15",
+   "chip": "Apple M5 Ultra",
+   "cores": 30,
+   "memoryGb": 96
+  },
+  "macos": "27.2.1",
+  "node": "v25.9.0",
+  "tools": {
+   "openskydive": "0.1.0",
+   "agent-desktop": "agent-desktop 1.4.1",
+   "cua-driver": "cua-driver 0.23.2"
+  }
+ }
+}

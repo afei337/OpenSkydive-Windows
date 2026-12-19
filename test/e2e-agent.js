@@ -70,7 +70,7 @@ for (let r = 0; r < rounds; r++) {
     rows.push({ instruction, want, shown, ok, answer: fin?.text?.slice(0, 80), turns: fin?.turns, tool_calls: fin?.tool_calls, ms,
       first_action_ms: firstStep?.at ?? null, steps_with_point: events.filter((e) => e.type === "step" && e.point).length, answered: !!fin?.ok,
       trace: events.filter((e) => e.type === "tool" || e.type === "turn").map(({ type, name, args, state, ms, note, tool_calls }) => ({ type, name, args, state, ms, note, tool_calls })) });
-    console.log(`${ok ? "PASS" : "FAIL"} ${instruction} -> display ${shown} (want ${want}); ${fin?.turns} turns, ${fin?.tool_calls} tools, ${ms} ms; "${fin?.text?.slice(0, 60)}"`);
+    console.log(`${ok ? "PASS" : "FAIL"} ${instruction} -> display ${shown} (want ${want}); ${fin?.turns} turns, ${fin?.tool_calls} tools, ${fin?.video_frames ?? "-"} frames, ${ms} ms; "${fin?.text?.slice(0, 60)}"`);
   }
 }
 

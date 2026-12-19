@@ -34,6 +34,18 @@ export function decodedText(value) {
 
 export const lowType = (v) => Number((typeof v === "bigint" ? v : BigInt(v)) & 0xffffffffn);
 
+// Image message XML (<msg><img md5=... length=... hdlength=... cdnthumblength=... />) -> metadata.
+export function parseImageMeta(raw) {
+  const s = String(raw || "");
+  if (!/<img\b/i.test(s) || !/<msg\b|<?xml/i.test(s)) return null;
+  const attr = (name) => { const m = s.match(new RegExp("(?:^|[\\s<])" + name + "=\"([^\"]*)\"")); return m ? m[1] : ""; };
+  const num = (name) => { const v = attr(name); const n = Number(v); return v !== "" && Number.isFinite(n) ? n : null; };
+  const md5 = attr("md5"), aeskey = attr("aeskey");
+  if (!md5 && !aeskey && !attr("length")) return null;
+  return { md5: md5 || null, aeskey: aeskey || null, length: num("length"), hdLength: num("hdlength"),
+    thumbLength: num("cdnthumblength"), thumbWidth: num("cdnthumbwidth"), thumbHeight: num("cdnthumbheight") };
+}
+
 export function localDate(seconds) {
   const n = Number(seconds);
   if (!Number.isFinite(n)) return null;
@@ -139,6 +151,7 @@ function buildMessage(row, dbName, table, dir, selfUsername, senderMap) {
   const isGroup = conversationId.endsWith("@chatroom");
   const desc = describeMessage(type, raw, { isGroup, senderUsername });
   const fromSelf = !!selfUsername && (authorId === selfUsername || senderUsername === selfUsername);
+  const image = type === 3 ? parseImageMeta(raw) : null;
   return {
     conversationId,
     conversation: dir.displayName(conversationId),
@@ -156,6 +169,7 @@ function buildMessage(row, dbName, table, dir, selfUsername, senderMap) {
     serverId: row.server_id == null ? null : String(row.server_id),
     localId: Number(row.local_id),
     sortSeq: row.sort_seq == null ? null : Number(row.sort_seq),
+    ...(image ? { image } : {}),
     source: { db: dbName, table },
   };
 }

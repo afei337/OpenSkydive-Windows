@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Benchmarks · OpenSkydive</title>
+  <meta name="description" content="Reproducible computer-use benchmark: OpenSkydive, the ChatGPT app runtime and agent-desktop on the same 7 background macOS tasks. Method, raw data and one command to rerun it.">
+  <link rel="canonical" href="https://openskydive.bot/benchmarks.html">
+  <link rel="alternate" hreflang="en" href="https://openskydive.bot/benchmarks.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://openskydive.bot/zh-CN/benchmarks.html">
+  <link rel="alternate" hreflang="zh-TW" href="https://openskydive.bot/zh-TW/benchmarks.html">
+  <link rel="alternate" hreflang="x-default" href="https://openskydive.bot/benchmarks.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <script>
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="nav.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"OpenSkydive background computer-use benchmark","description":"The same 7 background desktop tasks run through OpenSkydive, ChatGPT app runtime, agent-desktop (20k+ ★); pass by independent readback, wall time, pointer, front app and event-tap side effects.","url":"https://openskydive.bot/benchmarks.html","inLanguage":"en","license":"https://opensource.org/licenses/MIT","dateModified":"2026-12-16","isAccessibleForFree":true,"measurementTechnique":"Independent accessibility/AppleScript readback after each task; reproducible with npm run bench","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://openskydive.bot/benchmarks/scoreboard.json"}],"creator":{"@type":"Organization","name":"OpenSkydive","url":"https://github.com/Mars-CRM-Agent/OpenSkydive"}}</script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="./"><img src="assets/openskydive-512.png" alt="" width="28" height="28"><span>OpenSkydive</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="./#how">How it works</a>
+        <a href="./#start">Get started</a>
+        <a href="wiki.html">Wiki</a>
+        <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+        <a href="context-hub.html">Context hub</a>
+        <a href="pricing.html">Pricing</a>
+      </nav>
+      <div class="nav-actions">
+        <details class="lang">
+          <summary aria-label="Language: English" title="Language: English"><span class="lang-code">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <ul>
+            <li><a href="/benchmarks.html" hreflang="en" lang="en" aria-current="true">English</a></li>
+            <li><a href="/zh-CN/benchmarks.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li>
+            <li><a href="/zh-TW/benchmarks.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li>
+          </ul>
+        </details>
+        <a class="nav-icon" href="https://github.com/Mars-CRM-Agent/OpenSkydive" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="nav-cta" href="https://openskydive.bot/console/usage">Console</a>
+      </div>
+    </div>
+  </header>
+
+
+  <main id="top">
+    <section class="wrap">
+      <p class="eyebrow">Benchmarks</p>
+      <h1>Every number, and how to measure it yourself</h1>
+      <p class="lede">The same 7 background tasks in Apple's own apps, run through each tool 5 times on one Mac. A separate process reads the result back; a tool's own "ok" never counts. These are our measurements, not an independent leaderboard, so the harness, the tasks and the raw rows are public.</p>
+      <div class="charts" style="grid-template-columns: 1fr">
+        <figure class="chart">
+          <h3>Same background tasks, three computer-use tools</h3>
+          <p class="chart-sub">Median wall time per task in milliseconds, 5 runs each, macOS 27 on M5 Ultra,
+            2026-12-16. An independent readback checked every result. Shorter is faster.</p>
+          <ul class="legend">
+            <li class="b-ours"><i></i>OpenSkydive</li>
+            <li class="b-gray"><i></i>ChatGPT app runtime</li>
+            <li class="b-light"><i></i>agent-desktop (20k+ ★)</li>
+          </ul>
+          <ul class="bars">
+            <li><span class="bars-label">Calculator: type a formula</span>
+              <span class="bar b-ours" style="--p:0.071"><i></i>423 ms</span>
+              <span class="bar b-gray" style="--p:0.086"><i></i>517 ms</span>
+              <span class="bar b-light" style="--p:0.328"><i></i>1970 ms</span>
+            </li>
+            <li><span class="bars-label">Calculator: click buttons</span>
+              <span class="bar b-ours" style="--p:0.023"><i></i>135 ms</span>
+              <span class="bar b-gray" style="--p:0.138"><i></i>827 ms</span>
+              <span class="bar b-light" style="--p:0.304"><i></i>1826 ms</span>
+            </li>
+            <li><span class="bars-label">TextEdit: type Chinese + emoji</span>
+              <span class="bar b-ours" style="--p:0.016"><i></i>97 ms</span>
+              <span class="bar b-gray" style="--p:0.161"><i></i>967 ms</span>
+              <span class="bar b-light" style="--p:0.034"><i></i>203 ms</span>
+            </li>
+            <li><span class="bars-label">System Settings: read a pane</span>
+              <span class="bar b-ours" style="--p:0.051"><i></i>306 ms</span>
+              <span class="bar b-gray" style="--p:0.124"><i></i>744 ms</span>
+              <span class="bar b-light" style="--p:0.052"><i></i>309 ms</span>
+            </li>
+            <li><span class="bars-label">Preview: zoom an image</span>
+              <span class="bar b-ours" style="--p:0.045"><i></i>267 ms</span>
+              <span class="bar b-gray" style="--p:0.168"><i></i>1008 ms</span>
+              <span class="bar b-light" style="--p:0.263"><i></i>1577 ms, 3 of 5 passed</span>
+            </li>
+            <li><span class="bars-label">Stocks: click a list item</span>
+              <span class="bar b-ours" style="--p:0.072"><i></i>434 ms</span>
+              <span class="bar b-gray" style="--p:0.15"><i></i>897 ms</span>
+              <span class="bar b-light" style="--p:0.203"><i></i>1215 ms</span>
+            </li>
+            <li><span class="bars-label">Finder: scroll a long list</span>
+              <span class="bar b-ours" style="--p:0.086"><i></i>513 ms</span>
+              <span class="bar b-gray" style="--p:0.985"><i></i>5909 ms, 4 of 5 passed</span>
+              <span class="bar b-light" style="--p:0.068"><i></i>407 ms</span>
+            </li>
+          </ul>
+          <table class="chart-table">
+            <thead><tr><th></th><th>OpenSkydive</th><th>ChatGPT runtime</th><th>agent-desktop (20k+ ★)</th></tr></thead>
+            <tbody>
+              <tr><th>Runs passed</th><td>35/35</td><td>34/35</td><td>33/35</td></tr>
+              <tr><th>Fastest of the 3</th><td>6 of 7</td><td>0</td><td>1 of 7</td></tr>
+              <tr><th>Extra event taps</th><td>up to 1</td><td>up to 3</td><td>0</td></tr>
+              <tr><th>Pointer moved / app brought to front</th><td>0 / 0</td><td>0 / 0</td><td>0 / 0</td></tr>
+            </tbody>
+          </table>
+        </figure>
+      </div>
+      <h2 style="margin-top: 56px">Per task</h2>
+          <table class="chart-table"><thead><tr><th>Task (median ms, passed/runs)</th><th>OpenSkydive</th><th>ChatGPT app runtime</th><th>agent-desktop (20k+ ★)</th></tr></thead><tbody>
+          <tr><th>Calculator: type a formula</th><td><b>423 (5/5)</b></td><td>517 (5/5)</td><td>1970 (5/5)</td></tr>
+          <tr><th>Calculator: click buttons</th><td><b>135 (5/5)</b></td><td>827 (5/5)</td><td>1826 (5/5)</td></tr>
+          <tr><th>TextEdit: type Chinese + emoji</th><td><b>97 (5/5)</b></td><td>967 (5/5)</td><td>203 (5/5)</td></tr>
+          <tr><th>System Settings: read a pane</th><td><b>306 (5/5)</b></td><td>744 (5/5)</td><td>309 (5/5)</td></tr>
+          <tr><th>Preview: zoom an image</th><td><b>267 (5/5)</b></td><td>1008 (5/5)</td><td>1577 (3/5)</td></tr>
+          <tr><th>Stocks: click a list item</th><td><b>434 (5/5)</b></td><td>897 (5/5)</td><td>1215 (5/5)</td></tr>
+          <tr><th>Finder: scroll a long list</th><td>513 (5/5)</td><td>5909 (4/5)</td><td><b>407 (5/5)</b></td></tr>
+          </tbody></table>
+      <p class="note">Bold: fastest tool among those that passed every run of the task. Machine: Mac17,15, Apple M5 Ultra, macOS 27.2.1, repository commit <code>695f03896daa</code>.</p>
+      <h2 style="margin-top: 56px" id="agents">Same models, three tools: OpenSkydive vs the most-starred open-source tools</h2>
+      <p>4 models, each in its own agent CLI, get the same 3 tasks in plain words and exactly one computer-use MCP server: OpenSkydive, agent-desktop or Cua Driver. No shell, no other tool. Each model, tool and task ran 3 times, with the tool order rotated every rep. A separate process checks every result; the model's own answer never counts by itself.</p>
+      <table class="chart-table"><thead><tr><th>All models, all tasks</th><th>OpenSkydive</th><th>agent-desktop (20k+ ★)</th><th>Cua Driver (30k+ ★)</th></tr></thead><tbody>
+          <tr><th>Runs passed</th><td>36/36</td><td>36/36</td><td>36/36</td></tr>
+          <tr><th>Median time per task</th><td>12.2 s</td><td>18.9 s</td><td>38.8 s</td></tr>
+          <tr><th>Median tokens per task (input + output)</th><td>21,857</td><td>73,378</td><td>228,887</td></tr>
+          <tr><th>Median uncached input tokens</th><td>6,407</td><td>9,820</td><td>30,184</td></tr>
+          <tr><th>Median tool calls per task</th><td>1</td><td>4</td><td>8</td></tr>
+      </tbody></table>
+      <h3 style="margin-top: 32px">Per model</h3>
+      <table class="chart-table"><thead><tr><th>Model: passed · median time · median tokens</th><th>OpenSkydive</th><th>agent-desktop (20k+ ★)</th><th>Cua Driver (30k+ ★)</th></tr></thead><tbody>
+          <tr><th>Claude Opus 5.5 <small>(Claude Code)</small></th><td><b>9/9 · 6.4 s · 15,363 tok</b></td><td>9/9 · 13.3 s · 91,128 tok</td><td>9/9 · 27.1 s · 270,973 tok</td></tr>
+          <tr><th>Claude Sonnet 5.5 <small>(Claude Code)</small></th><td><b>9/9 · 6.5 s · 18,087 tok</b></td><td>9/9 · 6.6 s · 68,885 tok</td><td>9/9 · 24.5 s · 288,689 tok</td></tr>
+          <tr><th>GPT-6.3 Astra <small>(Codex CLI)</small></th><td><b>9/9 · 18.6 s · 67,869 tok</b></td><td>9/9 · 24.1 s · 74,390 tok</td><td>9/9 · 25.6 s · 78,254 tok</td></tr>
+          <tr><th>Gemini 4 Neon <small>(Antigravity CLI)</small></th><td>9/9 · 87.3 s · 51,715 tok</td><td><b>9/9 · 65.8 s · 46,756 tok</b></td><td>9/9 · 170.7 s · 153,232 tok</td></tr>
+      </tbody></table>
+      <h3 style="margin-top: 32px">Per task</h3>
+      <table class="chart-table"><thead><tr><th>Task: passed · median time · median tokens</th><th>OpenSkydive</th><th>agent-desktop (20k+ ★)</th><th>Cua Driver (30k+ ★)</th></tr></thead><tbody>
+          <tr><th>Calculator: 144 × 12 − 15</th><td><b>12/12 · 13.3 s · 38,417 tok</b></td><td>12/12 · 22.0 s · 124,859 tok</td><td>12/12 · 60.4 s · 313,554 tok</td></tr>
+          <tr><th>TextEdit: type Chinese + emoji</th><td><b>12/12 · 14.2 s · 30,910 tok</b></td><td>12/12 · 18.5 s · 68,890 tok</td><td>12/12 · 25.7 s · 174,243 tok</td></tr>
+          <tr><th>System Settings: read version and chip</th><td><b>12/12 · 10.1 s · 20,873 tok</b></td><td>12/12 · 16.9 s · 55,526 tok</td><td>12/12 · 20.5 s · 152,976 tok</td></tr>
+      </tbody></table>
+      <p class="note">Bold: the tool that passed most runs in the row, then the fastest. Rows where another tool wins stay as measured. Measured 2026-12-16 on the Mac named under the scoreboard above.</p>
+      <h3 style="margin-top: 32px">The tools compared</h3>
+      <ul>
+        <li><b><a href="https://github.com/vercel-labs/agent-desktop">agent-desktop</a></b> (Vercel Labs): the most-starred standalone computer-use command-line tool on GitHub (20k+ stars on 2026-12-16), run as its own MCP server in its default headless mode.</li>
+        <li><b><a href="https://github.com/trycua/cua">Cua Driver</a></b>: the desktop driver of trycua/cua, the second most-starred open-source desktop computer-use repository on GitHub (30k+ stars for the whole repository on 2026-12-16), run as its own MCP server.</li>
+        <li><a href="https://github.com/bytedance/UI-TARS-desktop">UI-TARS-desktop</a>, the most-starred desktop project (close to 40k stars), is a complete agent app with its own model and does not offer itself as an MCP server to another agent, so the same models cannot drive it and it has no column. Browser-only projects are left out: these tasks are in desktop apps.</li>
+      </ul>
+      <p class="note">Tokens and time are what each agent CLI reports for the whole task. Method, harness and how to rerun it: <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md#agent-level-comparison">docs/benchmarks.md</a>.</p>
+      <h2 style="margin-top: 56px">Rerun it</h2>
+      <pre><code>git clone https://github.com/Mars-CRM-Agent/OpenSkydive &amp;&amp; cd OpenSkydive &amp;&amp; npm install
+npm run bench -- --results ~/openskydive-bench</code></pre>
+      <p>Your scoreboard is written to <code>~/openskydive-bench/scoreboard.json</code> in the same shape as
+        <a href="/benchmarks/scoreboard.json">ours</a>. What each column means, what every tool needs, the extended
+        eleven-task suite and the known limits: <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.
+        Raw rows: <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/tree/main/bench/compare/results/tools">bench/compare/results/tools</a>.
+        To add your own tool, write a backend and register it in <a href="https://github.com/Mars-CRM-Agent/OpenSkydive/blob/main/bench/compare/backends.js">backends.js</a>
+        and send the result.</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <div class="foot-row">
+      <span><img src="assets/openskydive-512.png" alt="" width="20" height="20"> OpenSkydive · MIT licensed</span>
+      <a href="https://github.com/Mars-CRM-Agent/OpenSkydive">GitHub</a>
+    </div>
+    <p class="fine">OpenSkydive is an independent open-source project. It is not affiliated with, endorsed by or
+      connected to OpenAI or any tool named on this page; their names identify the software measured only.</p>
+  </footer>
+  <script src="theme.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

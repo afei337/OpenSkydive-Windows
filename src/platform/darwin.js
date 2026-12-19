@@ -58,10 +58,15 @@ function reopenApp(app, run = execFile) {
 
 // Launch in the background: `open -g` never activates the app. With front, plain `open` launches
 // or activates it (and reopens a window if it has none); it needs no Apple Events permission.
+// Resolves with the name or id that opened it. A bundle id no installed app has (a guessed or an old
+// one: a planner wrote com.apple.iWork.Numbers for com.apple.Numbers) is tried once more by its last
+// part as the app's name, so the request does not move on to another app.
 function openApp(app, { front = false } = {}, run = execFile) {
-  const target = /^[\w-]+(\.[\w-]+)+$/.test(app) && !app.endsWith(".app") ? ["-b", app] : ["-a", app];
-  const args = front ? target : ["-g", ...target];
-  return new Promise((ok, fail) => run("open", args, { timeout: 15000 }, (e) => (e ? fail(new Error(`open ${app}: ${e.message}`)) : ok())));
+  const once = (target) => new Promise((ok, fail) => run("open", front ? target : ["-g", ...target], { timeout: 15000 }, (e) => (e ? fail(e) : ok())));
+  const failed = (e) => { throw new Error(`open ${app}: ${e.message}`); };
+  if (!/^[\w-]+(\.[\w-]+)+$/.test(app) || app.endsWith(".app")) return once(["-a", app]).then(() => app, failed);
+  const name = app.split(".").pop();
+  return once(["-b", app]).then(() => app, (e) => once(["-a", name]).then(() => name, () => failed(e)));
 }
 
 // OpenSkydive's own Settings window: the app handles openskydive://settings (app/, AppDelegate).
@@ -70,6 +75,12 @@ export const APP_BUNDLE = "fun.brezza.openskydive.app";
 function openSettings(run = execFile) {
   return new Promise((ok, fail) => run("/usr/bin/open", ["-b", APP_BUNDLE, "openskydive://settings"], { timeout: 15000 },
     (e) => (e ? fail(new Error(`could not open OpenSkydive Settings: ${e.message}`)) : ok())));
+}
+
+// Another openskydive:// link for the app, such as openskydive://scale?change=smaller (resize_bar, bar.js).
+function openAppLink(link, run = execFile) {
+  return new Promise((ok, fail) => run("/usr/bin/open", ["-b", APP_BUNDLE, link], { timeout: 15000 },
+    (e) => (e ? fail(new Error(`could not reach the OpenSkydive app: ${e.message}`)) : ok())));
 }
 
 // Pid listening on a TCP port, or null.
@@ -111,6 +122,7 @@ export const darwin = {
   reopenApp,
   openApp,
   openSettings,
+  openAppLink,
   listener,
   processStart,
   appId,
@@ -119,5 +131,9 @@ export const darwin = {
   chatgpt: true,
   draw: true,
   restartHost: "OpenSkydive.app",
+  // The app starts the service again when its node process exits cleanly.
+  stopService: (pid) => process.kill(pid, "SIGTERM"),
+  // openskydive queue --app: launched hidden, never activated.
+  startInBackground: (id) => { execFileSync("/usr/bin/open", ["-g", "-b", id]); },
   probeApp: "com.apple.finder",
 };

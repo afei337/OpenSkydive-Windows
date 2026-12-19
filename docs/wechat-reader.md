@@ -78,3 +78,17 @@ Windows 下提供 `read_wechat`：`mode: "new" | "recent"`、`limit`（1–200�
 - `key_info.db` 不是明文密钥；密钥/解密副本只能留在本机私有目录。
 - 非文本消息只给占位摘要（图片/语音/视频等不转写）；不导出全部历史，历史用 `mode=recent`。
 - 仅覆盖本机已同步到磁盘的记录；WAL 帧滚动校验和未验证（与参考工具相同的边界）；页面 HMAC、提交点与 `quick_check` 已验证。
+
+## 图片识别与解密（V2 .dat → wxgf/JPEG）
+
+模块：`src/wechat/images.js`（消息元数据 → 本地文件 → 解密 → 解码）、`src/wechat/imagekey.js` + `src/wechat/win/WxImageKeyScan.cs` + `scripts/wechat-image-key.ps1`（密钥自动抓取）。
+
+- 消息：`Msg_*` 中 `local_type=3` 的图片消息在 `reader.js` 解析为 `message.image`（`md5`、`length`、`hdLength`、`thumbLength`、`thumbWidth/Height`、`aeskey`）。
+- 定位文件：优先用 `hardlink.db`（`image_hardlink_info_v4` + `dir2id`）按 `md5` / `file_size` 找到 `.dat`；找不到时按 `_t.dat` 文件大小（`thumbLength+31`）在 `msg/attach/<md5(群或好友)>/<YYYY-MM>/Img/` 中匹配。原图未下载时回退缩略图。
+- 解密：V2 `.dat` = 15 字节头 + AES-128-ECB（头部 `aes_size` 对齐段）+ raw + 尾部单字节 XOR（本机 `0x77`，可由 `_t.dat` 尾部 `FF D9` 反推投票）。V1 用固定 key；旧版走单字节 XOR 探测。
+- 解码：解出 `wxgf` 时剥离容器取 Annex-B HEVC 码流（首个 VPS/SPS/PPS 起），用 `ffmpeg` 解一帧为 JPEG（`-f hevc -i ... -frames:v 1`），输出为标准 JPEG；已经是 JPEG/PNG/GIF/WebP 的直接保存。
+- 密钥：`D:\Codex\wechat-private\image_key.json`（`image_aes_key` 16 字节 hex、`image_xor_key`）。微信重启后密钥会变：解密失败或密钥缺失时，自动调用 `probeImageKey()`，用真实 `_t.dat` 作为判定依据扫描 Weixin.exe 全部可读内存（`all` 模式，优先 ASCII 16 字符，失败再试 UTF-16），验证通过后写回。若内存里还没有密钥（微信启动后尚未查看过任何图片），需在微信里打开任意一张图片一次再重试。
+- API：`GET /wechat/images/latest?conversation=群名&index=0&probe=1`（解密最新/第 N 张图片并返回保存路径）；`POST /wechat/images/key/probe`；`GET /wechat/images/key/status`。
+- Agent 工具：`read_wechat_image`（`conversation`、`index`、`probe`）。新消息到达且本地 `.dat` 与密钥可用时，watcher 也会自动解密并在消息对象上附 `savedPath`。
+- 输出：默认 `D:\Codex\outputs\<yyyy-MM-dd>\<会话>_<时间>_<发送人>.jpg`，可用 `wechat.imageOutDir` 覆盖。
+- 依赖：`ffmpeg` 需在 PATH（或用 `FFMPEG_PATH` 指定）；Windows 编译扫描器用系统自带 `csc.exe`（.NET Framework 4），无需额外 SDK。

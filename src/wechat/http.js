@@ -38,6 +38,19 @@ export function createWechatRoute(watcher) {
           : watcher.reader.readRecent({ limit, conversation, incomingOnly });
         return json(res, 200, { ok: true, mode, ...result, poll: { ok: poll.ok, newMessages: poll.newMessages ?? 0, error: poll.error ?? null }, status: watcher.status() });
       }
+      if (url.pathname === "/wechat/images/key/status" && req.method === "GET") return json(res, 200, watcher.images.keyStatus());
+      if (url.pathname === "/wechat/images/key/probe" && req.method === "POST") {
+        const result = await watcher.probeImageKey();
+        return json(res, result.ok ? 200 : 404, result);
+      }
+      if (url.pathname === "/wechat/images/latest" && req.method === "GET") {
+        const conversation = url.searchParams.get("conversation") || null;
+        const index = Math.max(0, Number(url.searchParams.get("index")) || 0);
+        const probe = !/^(0|false|no)$/i.test(url.searchParams.get("probe") || "");
+        const result = await watcher.fetchImage({ conversation, index, probe });
+        const code = result.ok ? 200 : (["WECHAT_IMAGE_KEY_MISSING", "WECHAT_IMAGE_KEY_INVALID"].includes(result.code) ? 409 : 404);
+        return json(res, code, result);
+      }
       return json(res, 404, { ok: false, error: "unknown wechat route" });
     } catch (e) {
       return json(res, 500, { ok: false, error: e.message });

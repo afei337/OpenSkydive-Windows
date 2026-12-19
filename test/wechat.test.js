@@ -1,13 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes, createCipheriv, createHmac } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { zstdCompressSync, zstdDecompressSync } from "node:zlib";
 import { decryptSnapshot, parseWal, verifyPage, deriveHmacKey, PAGE_SIZE } from "../src/wechat/cipher.js";
-import { WechatReader, decodedText, describeMessage, msgTableFor, tag, localDate } from "../src/wechat/reader.js";
+import { WechatReader, decodedText, describeMessage, msgTableFor, tag, localDate, parseImageMeta } from "../src/wechat/reader.js";
+import { decryptDatBuffer, detectImageFormat, extractHevcStream, resolveImageFile, WechatImages } from "../src/wechat/images.js";
 import { toPlan, toolsFor } from "../src/agent/tools.js";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "osk-wechat-"));
@@ -197,4 +198,74 @@ test("read_wechat tool is planned and offered on Windows", () => {
   assert.deepEqual(toPlan("read_wechat", {}), { readWechat: { mode: "new", limit: 30, conversation: null, incomingOnly: false } });
   const names = toolsFor([{ role: "user", content: "hi" }]).map((t) => t.function.name);
   if (process.platform === "win32") assert.ok(names.includes("read_wechat"));
+});
+
+test("image message metadata, V2 .dat decrypt and wxgf stream extraction", () => {
+  const xml = `wxid_a: <?xml version="1.0"?><msg><img aeskey="2345a6a75887da14cf512bec366de651" cdnthumbwidth="503" cdnthumbheight="503" cdnthumblength="10429" length="10429" md5="524e02f293d3df1efcbddfa31f33e970"/></msg>`;
+  const meta = parseImageMeta(xml);
+  assert.equal(meta.md5, "524e02f293d3df1efcbddfa31f33e970");
+  assert.equal(meta.thumbLength, 10429);
+  assert.equal(meta.length, 10429);
+  assert.equal(parseImageMeta("plain text"), null);
+  // Build a synthetic V2 .dat: header + AES-128-ECB(jpeg prefix + pad) + XOR(0x77, jpeg tail).
+  const key = Buffer.from("6ed974db7d49a904", "ascii");
+  const jpegHead = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01]);
+  const jpegTail = Buffer.from([0x12, 0x34, 0x56, 0x78, 0xff, 0xd9]);
+  const pad = Buffer.alloc(16, 16);
+  const aesIn = Buffer.concat([jpegHead, pad]);
+  const c = createCipheriv("aes-128-ecb", key, null); c.setAutoPadding(false);
+  const ct = Buffer.concat([c.update(aesIn), c.final()]);
+  const tailXor = Buffer.from(jpegTail); for (let i = 0; i < tailXor.length; i++) tailXor[i] ^= 0x77;
+  const hdr = Buffer.alloc(15); Buffer.from([0x07, 0x08, 0x56, 0x32, 0x08, 0x07]).copy(hdr, 0);
+  hdr.writeUInt32LE(16, 6); hdr.writeUInt32LE(jpegTail.length, 10); hdr[14] = 1;
+  const dat = Buffer.concat([hdr, ct, tailXor]);
+  const { plain } = decryptDatBuffer(dat, key, 0x77);
+  assert.equal(detectImageFormat(plain), "jpg");
+  assert.deepEqual(plain, Buffer.concat([jpegHead, jpegTail]));
+  assert.equal(detectImageFormat(decryptDatBuffer(dat, Buffer.alloc(16), 0x77).plain), "bin");
+  // wxgf -> Annex-B extraction keeps the first VPS start code.
+  const wxgf = Buffer.concat([Buffer.from("wxgf", "latin1"), Buffer.alloc(40), Buffer.from([0, 0, 0, 1, 0x40, 0x01, 0xaa, 0xbb])]);
+  const hevc = extractHevcStream(wxgf);
+  assert.deepEqual(hevc.subarray(0, 6), Buffer.from([0, 0, 0, 1, 0x40, 0x01]));
+});
+
+test("image file resolution (attach thumbnail size) and decrypt save path", () => {
+  const dir = tmp();
+  try {
+    const chatHash = "a723256cb8e20a29d3c596916d73cf4c";
+    const imgDir = join(dir, "msg", "attach", chatHash, "2026-12", "Img");
+    mkdirSync(imgDir, { recursive: true });
+    const key = Buffer.from("6ed974db7d49a904", "ascii");
+    const jpegHead = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01]);
+    const jpegTail = Buffer.from([0x99, 0x88, 0xff, 0xd9]);
+    const pad = Buffer.alloc(16, 16);
+    const c = createCipheriv("aes-128-ecb", key, null); c.setAutoPadding(false);
+    const ct = Buffer.concat([c.update(Buffer.concat([jpegHead, pad])), c.final()]);
+    const tx = Buffer.from(jpegTail); for (let i = 0; i < tx.length; i++) tx[i] ^= 0x77;
+    const hdr = Buffer.alloc(15); Buffer.from([0x07, 0x08, 0x56, 0x32, 0x08, 0x07]).copy(hdr, 0);
+    hdr.writeUInt32LE(16, 6); hdr.writeUInt32LE(jpegTail.length, 10); hdr[14] = 1;
+    const dat = Buffer.concat([hdr, ct, tx]);
+    writeFileSync(join(imgDir, "abc.dat"), dat);
+    writeFileSync(join(imgDir, "abc_t.dat"), Buffer.alloc(100 + 31));
+    const store = { opt: { privateDir: join(dir, "private"), dbStorage: join(dir, "db_storage") }, databases: () => [], open: () => { throw new Error("no hardlink"); } };
+    const msg = { conversationId: chatHash + "@chatroom", conversation: "测试群", author: "张三", date: "2026-12-16 22:16:09", type: 3, kind: "image", localId: 1, source: { table: "Msg_" + chatHash }, image: { md5: "deadbeef", thumbLength: 100, length: null, hdLength: null } };
+    const file = resolveImageFile(store, msg, { prefer: "full" });
+    assert.equal(file.kind, "full");
+    assert.equal(file.fileName, "abc.dat");
+    const images = new WechatImages(store, { privateDir: join(dir, "private"), outDir: join(dir, "out") });
+    images.saveKey(key.toString("hex"), 0x77);
+    assert.equal(images.keyStatus().present, true);
+    const res = images.decryptMessage(msg);
+    assert.equal(res.ok, true);
+    assert.equal(res.format, "jpg");
+    assert.equal(res.width, null); // synthetic JPEG has no SOF
+    assert.ok(existsSync(res.path));
+  } finally { try { rmSync(dir, { recursive: true, force: true }); } catch {} }
+});
+
+test("read_wechat_image tool is planned", () => {
+  assert.deepEqual(toPlan("read_wechat_image", { conversation: "13班英语群" }), { readWechatImage: { conversation: "13班英语群", index: 0, probe: true } });
+  assert.deepEqual(toPlan("read_wechat_image", { index: 2, probe: false }), { readWechatImage: { conversation: null, index: 2, probe: false } });
+  const names = toolsFor([{ role: "user", content: "hi" }]).map((t) => t.function.name);
+  if (process.platform === "win32") assert.ok(names.includes("read_wechat_image"));
 });

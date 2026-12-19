@@ -6,7 +6,8 @@ $name = 'openskydive-native-live-check'
 $out = "$PSScriptRoot\..\target\live"
 Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
 $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSScriptRoot\live-check.ps1`""
-if ($Apps) { $arg += " -Apps " + (($Apps | ForEach-Object { "'$_'" }) -join ',') }
+# powershell -File passes each argument as one plain string: send the names comma-joined.
+if ($Apps) { $arg += ' -Apps ' + ($Apps -join ',') }
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue

@@ -2,6 +2,8 @@
 // is shared by all calls; replies are matched by id, so calls may overlap. A dropped connection
 // fails its pending calls and the next call reconnects. When the socket is absent or refuses,
 // `launch` (if given) starts the helper and the client waits for the socket to answer.
+// `verify` (if given) runs on each new connection; when it resolves true it has stopped a helper
+// that must not serve (a stale build), and the client waits for it to go and connects again.
 import { createConnection } from "node:net";
 
 export class ConnectionLost extends Error {
@@ -9,9 +11,10 @@ export class ConnectionLost extends Error {
 }
 
 export class NativeClient {
-  constructor({ path, launch = null, log = () => {}, launchWaitMs = 15000, retryMs = 150 }) {
+  constructor({ path, launch = null, verify = null, log = () => {}, launchWaitMs = 15000, retryMs = 150 }) {
     this.path = path;
     this.launch = launch;
+    this.verify = verify;
     this.log = log;
     this.launchWaitMs = launchWaitMs;
     this.retryMs = retryMs;
@@ -28,25 +31,33 @@ export class NativeClient {
   async open({ launch = true } = {}) {
     if (this.connected) return this.sock;
     this.opening ??= (async () => {
-      try {
-        return this.attach(await dial(this.path));
-      } catch (e) {
-        if (!launch || !this.launch || !["ENOENT", "ECONNREFUSED"].includes(e.code)) throw e;
-      }
-      const t0 = Date.now();
-      await this.launch();
-      for (;;) {
-        try {
-          const s = this.attach(await dial(this.path));
-          this.log(`native: helper answered ${Date.now() - t0} ms after launch`);
-          return s;
-        } catch (e) {
-          if (Date.now() - t0 > this.launchWaitMs) throw new Error(`native helper did not open ${this.path} within ${this.launchWaitMs} ms after launch (${e.code ?? e.message})`);
-          await new Promise((r) => setTimeout(r, this.retryMs));
-        }
-      }
+      const s = await this.connect(launch);
+      if (!this.verify || !(await this.verify(this))) return s;
+      await gone(s, this.launchWaitMs);
+      return this.connect(launch);
     })().finally(() => { this.opening = null; });
     return this.opening;
+  }
+
+  // Dial the socket; when nothing listens, launch the helper and wait for it to answer.
+  async connect(launch) {
+    try {
+      return this.attach(await dial(this.path));
+    } catch (e) {
+      if (!launch || !this.launch || !["ENOENT", "ECONNREFUSED"].includes(e.code)) throw e;
+    }
+    const t0 = Date.now();
+    await this.launch();
+    for (;;) {
+      try {
+        const s = this.attach(await dial(this.path));
+        this.log(`native: helper answered ${Date.now() - t0} ms after launch`);
+        return s;
+      } catch (e) {
+        if (Date.now() - t0 > this.launchWaitMs) throw new Error(`native helper did not open ${this.path} within ${this.launchWaitMs} ms after launch (${e.code ?? e.message})`);
+        await new Promise((r) => setTimeout(r, this.retryMs));
+      }
+    }
   }
 
   attach(sock) {
@@ -76,7 +87,7 @@ export class NativeClient {
       this.pending.delete(msg.id);
       clearTimeout(p.timer);
       if (msg.ok) p.resolve(msg);
-      else p.reject(Object.assign(new Error(`native ${p.op}: ${msg.error ?? "failed"}`), { native: msg.error ?? "" }));
+      else p.reject(Object.assign(new Error(`native ${p.op}: ${msg.error ?? "failed"}`), { native: msg.error ?? "", ...(msg.code && { code: msg.code }) }));
     }
   }
 
@@ -105,6 +116,15 @@ export class NativeClient {
     this.failAll(new ConnectionLost("native client closed"));
     if (s) s.destroy();
   }
+}
+
+// Resolves once sock has closed (its helper exited), or after ms.
+function gone(sock, ms) {
+  if (sock.destroyed) return Promise.resolve();
+  return new Promise((resolve) => {
+    const t = setTimeout(resolve, ms);
+    sock.once("close", () => { clearTimeout(t); resolve(); });
+  });
 }
 
 function dial(path) {

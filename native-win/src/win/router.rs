@@ -1,26 +1,23 @@
 //! Op dispatch, mirroring native/Sources/OSDNative/Router.swift. Input ops are in router_input.rs.
 
 use super::apps::{self, ResolvedApp};
-use super::args::{int_of, lines_of, points_of, str_of, Req};
+use super::args::{int_of, str_of, Req};
 use super::capture::{self, Captured, Gpu};
-use super::draw::DrawSession;
 use super::ocr::Ocr;
 use super::uia::{self, Uia};
-use super::{geom, session};
+use super::shared::{self, Frame, GATE};
+use super::{display, focus, geom, quit, session};
 use crate::error::{OpError, OpResult};
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
 use std::time::Duration;
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
+use windows::Win32::Foundation::{LPARAM, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, ShowWindow, SC_RESTORE, SW_SHOWNOACTIVATE, WM_SYSCOMMAND};
 
 pub struct Router {
     pub(super) uia: Option<Uia>,
     gpu: Option<Gpu>,
     ocr: Ocr,
-    draw_session: Option<DrawSession>,
-    /// Pixel size of the last frame per window, for input in frame pixels.
-    pub(super) frames: HashMap<isize, (f64, f64)>,
 }
 
 fn ok(pairs: Value) -> OpResult {
@@ -32,40 +29,49 @@ fn ok(pairs: Value) -> OpResult {
 
 impl Router {
     pub fn new() -> Router {
-        Router {
-            uia: Uia::new().map_err(|e| session::log(&format!("UIA: {e}"))).ok(),
-            gpu: None,
-            ocr: Ocr::new(),
-            draw_session: None,
-            frames: HashMap::new(),
-        }
+        Router { uia: Uia::new().map_err(|e| session::log(&format!("UIA: {e}"))).ok(), gpu: None, ocr: Ocr::new() }
     }
 
     pub fn handle(&mut self, req: &Req) -> OpResult {
         let op = str_of(req, "op").ok_or_else(|| OpError::InvalidArgs("missing op".into()))?;
         match op {
             "ping" | "health" => return self.health(),
-            "reset" => return self.reset(),
-            "draw_end" => return self.end_draw(),
+            "reset" => return self.reset(req),
             _ => {}
         }
         if !session::interactive() {
             return Err(OpError::Permission("no-desktop".into()));
         }
-        let app = apps::resolve(str_of(req, "app").unwrap_or(""))?;
+        // Never launch the app for these two (no apps::resolve).
+        match op {
+            "pid" => return quit::pid(str_of(req, "app").unwrap_or("")),
+            "quit" => {
+                let raw = str_of(req, "app").unwrap_or("");
+                let pid = apps::find_running(raw).ok().flatten().map(|a| a.pid);
+                let out = quit::quit(raw, int_of(req, "timeout_ms").unwrap_or(5000))?;
+                if out.get("state").and_then(Value::as_str) == Some("quit") {
+                    if let Some(p) = pid {
+                        shared::forget_frames(Some(p));
+                    }
+                }
+                return Ok(out);
+            }
+            _ => {}
+        }
+        let mut app = apps::resolve(str_of(req, "app").unwrap_or(""))?;
         let mut out = match op {
             "ax" => {
                 self.check_integrity(&app)?;
                 let text = self.uia()?.dump(&app)?;
                 ok(json!({ "text": text }))
             }
-            "frame" => self.frame(&app, req),
+            "frame" => self.frame(&mut app, req),
             "hash" => {
-                let cap = self.capture(&app)?;
+                let cap = self.capture(&mut app)?;
                 ok(json!({ "hash": cap.image.hash() }))
             }
             "window" => {
-                let h = unminimize(main(&app)?);
+                let h = unminimize(&mut app)?;
                 let r = geom::frame_rect(h);
                 ok(json!({ "x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top, "windowId": geom::hwnd_id(h) }))
             }
@@ -73,18 +79,6 @@ impl Router {
             "click" | "drag" | "scroll" | "type" | "key" => {
                 self.check_integrity(&app)?;
                 self.input(op, &app, req)
-            }
-            "draw_begin" => {
-                self.check_integrity(&app)?;
-                self.begin_draw(&app, req)
-            }
-            "draw_check" => {
-                self.check_integrity(&app)?;
-                self.check_draw(&app, req)
-            }
-            "draw_chunk" => {
-                self.check_integrity(&app)?;
-                self.chunk_draw(&app, req)
             }
             _ => Err(OpError::InvalidArgs(format!("unknown op: {op}"))),
         }?;
@@ -103,64 +97,28 @@ impl Router {
             "session": session::session_id(),
             "integrity": session::integrity_name(own),
             "uia": self.uia.is_some(),
+            "display": display::state(),
             "version": env!("CARGO_PKG_VERSION"),
+            "concurrent": true,
         }))
     }
 
-    fn reset(&mut self) -> OpResult {
-        let _ = self.end_draw();
+    /// End of a request: drops the window bindings of `app` only when it names one (requests on
+    /// other apps may still run), else of every app. Never launches the app. Element indices stay
+    /// valid until the next `ax` of that app; those of apps that quit go.
+    fn reset(&mut self, req: &Req) -> OpResult {
         crate::input::reset();
-        self.frames.clear();
-        let alive: std::collections::HashSet<u32> = apps::processes().into_iter().map(|(p, _)| p).collect();
-        if let Some(u) = self.uia.as_mut() {
-            u.prune(|pid| alive.contains(&pid));
-        }
-        Ok(Map::new())
-    }
-
-    fn end_draw(&mut self) -> OpResult {
-        let restored = self.draw_session.take().map(|mut s| s.end()).unwrap_or(true);
-        ok(json!({ "restored": restored }))
-    }
-
-    fn begin_draw(&mut self, app: &ResolvedApp, req: &Req) -> OpResult {
-        let _ = self.end_draw();
-        let (win, size) = self.target(app, req)?;
-        let size = size.ok_or_else(|| OpError::InvalidArgs("draw requires the last frame's size".into()))?;
-        let h = HWND(win.hwnd as *mut core::ffi::c_void);
-        let (session, out) = DrawSession::begin(app, h, size)?;
-        self.draw_session = Some(session);
-        ok(out)
-    }
-
-    fn match_draw_session(&self, app: &ResolvedApp, req: &Req) -> Result<&DrawSession, OpError> {
-        let session = self.draw_session.as_ref().ok_or_else(|| OpError::Failed("no active draw session; nothing was drawn".into()))?;
-        if let Some(id) = int_of(req, "window") {
-            if id != session.window_id() {
-                return Err(OpError::Failed("nothing drawn: the draw session's window changed; take a new screenshot".into()));
+        match str_of(req, "app").filter(|a| !a.is_empty()) {
+            Some(a) => {
+                if let Ok(Some(app)) = apps::find_running(a) {
+                    shared::forget_frames(Some(app.pid));
+                }
             }
-        } else if app.pid != session.pid() && app.hwnd.map(|h| geom::hwnd_id(h)) != Some(session.window_id()) {
-            return Err(OpError::InvalidArgs("draw session belongs to another app".into()));
+            None => shared::forget_frames(None),
         }
-        Ok(session)
-    }
-
-    fn check_draw(&mut self, app: &ResolvedApp, req: &Req) -> OpResult {
-        let points = points_of(req, "points")?;
-        let session = self.match_draw_session(app, req)?;
-        let checked = session.check(self.uia.as_ref(), &points).map_err(|e| match e {
-            OpError::Failed(msg) => OpError::Failed(format!("nothing drawn: {msg}")),
-            other => OpError::Failed(format!("nothing drawn: {other}")),
-        })?;
-        ok(json!({ "checked": checked }))
-    }
-
-    fn chunk_draw(&mut self, app: &ResolvedApp, req: &Req) -> OpResult {
-        let lines = lines_of(req, "lines")?;
-        let _ = self.match_draw_session(app, req)?;
-        let session = self.draw_session.as_mut().expect("draw session checked");
-        let segments = session.chunk(&lines)?;
-        ok(json!({ "segments": segments, "regains": session.regains() }))
+        let alive: std::collections::HashSet<u32> = apps::processes().into_iter().map(|(p, _)| p).collect();
+        Uia::prune(|pid| alive.contains(&pid));
+        Ok(Map::new())
     }
 
     pub(super) fn uia(&mut self) -> Result<&mut Uia, OpError> {
@@ -178,19 +136,22 @@ impl Router {
         }
     }
 
-    fn capture(&mut self, app: &ResolvedApp) -> Result<Captured, OpError> {
-        let h = unminimize(main(app)?);
+    fn capture(&mut self, app: &mut ResolvedApp) -> Result<Captured, OpError> {
+        let h = unminimize(app)?;
         if self.gpu.is_none() {
             self.gpu = Gpu::new().map_err(|e| session::log(&format!("GPU: {e}"))).ok();
         }
         capture::capture(self.gpu.as_ref(), h)
     }
 
-    fn frame(&mut self, app: &ResolvedApp, req: &Req) -> OpResult {
+    fn frame(&mut self, app: &mut ResolvedApp, req: &Req) -> OpResult {
+        if req.get("stream").and_then(Value::as_bool) == Some(true) {
+            return self.stream_frame(app, req);
+        }
         let h = main(app)?;
         let cap = self.capture(app)?;
         let (w, hgt) = (cap.image.width, cap.image.height);
-        self.frames.insert(h.0 as isize, (w as f64, hgt as f64));
+        shared::lock(&shared::shared().frames).insert(h.0 as isize, Frame { pid: app.pid, size: (w as f64, hgt as f64) });
         let r = cap.frame;
         let mut out = ok(json!({
             "png": cap.image.png_base64()?,
@@ -200,10 +161,36 @@ impl Router {
             "capture": cap.method,
             "window": { "x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top, "id": geom::hwnd_id(h) },
         }))?;
+        if cap.blank {
+            out.insert("blank".into(), Value::Bool(true));
+        }
         if req.get("ocr").and_then(Value::as_bool) == Some(true) {
             out.insert("text".into(), Value::Array(self.ocr.recognize(&cap.image)?));
         }
         Ok(out)
+    }
+
+    /// Live video (`stream: true`): one capture, scaled to `max_width` (default 1024), answered with
+    /// `{seq, data, mime, width, height, streaming: true}` when the picture changed and
+    /// `{seq, unchanged: true}` when it is the frame of the last pull. Never changes the pixel space
+    /// of coordinate input (only a plain `frame` records that).
+    fn stream_frame(&mut self, app: &mut ResolvedApp, req: &Req) -> OpResult {
+        let h = main(app)?;
+        let max_width = int_of(req, "max_width").unwrap_or(1024).clamp(64, 4096) as u32;
+        let cap = self.capture(app)?;
+        let img = cap.image.scale_to_width(max_width);
+        let hash = img.hash();
+        let mut streams = shared::lock(&shared::shared().streams);
+        let entry = streams.entry(h.0 as isize).or_insert_with(|| shared::StreamFrame {
+            pid: app.pid, seq: 0, hash: String::new(), data: String::new(), width: 0, height: 0, mime: "image/png".into(),
+        });
+        if entry.seq > 0 && entry.hash == hash {
+            return ok(json!({ "seq": entry.seq, "unchanged": true }));
+        }
+        let seq = entry.seq + 1;
+        let data = img.png_base64()?;
+        *entry = shared::StreamFrame { pid: app.pid, seq, hash, data: data.clone(), width: img.width, height: img.height, mime: "image/png".into() };
+        ok(json!({ "seq": seq, "data": data, "mime": "image/png", "width": img.width, "height": img.height, "streaming": true }))
     }
 
     fn element(&mut self, app: &ResolvedApp, req: &Req) -> OpResult {
@@ -224,14 +211,47 @@ pub(super) fn main(app: &ResolvedApp) -> Result<HWND, OpError> {
     app.hwnd.ok_or_else(|| OpError::NotFound(format!("no window for {}", app.image)))
 }
 
+/// Apps that need a real restore (`SC_RESTORE`, which activates): Windows 11 Notepad started
+/// minimized shows an empty editor after `SW_SHOWNOACTIVATE` until it is restored for real.
+/// Founder decision: restore it for real, give the focus back and report `focusTaken`.
+const RESTORE_FOR_REAL: &[&str] = &["notepad.exe"];
+
 /// A minimized window has no frame on screen: restore it without activating it (contract,
-/// "What app names") and give it a moment to lay out.
-fn unminimize(h: HWND) -> HWND {
-    if geom::minimized(h) {
-        unsafe {
+/// "What app names") and give it a moment to lay out. Some apps (Notepad) take the foreground
+/// on restore anyway: the previous foreground and focus are given back and the reply says
+/// `focusTaken`.
+fn unminimize(app: &mut ResolvedApp) -> Result<HWND, OpError> {
+    let h = main(app)?;
+    if !geom::minimized(h) {
+        return Ok(h);
+    }
+    // A restore may take the foreground: no other request may record or restore focus meanwhile.
+    let _alone = GATE.exclusive();
+    if !geom::minimized(h) {
+        return Ok(h);
+    }
+    let before = focus::snapshot();
+    let real = RESTORE_FOR_REAL.contains(&app.image.as_str());
+    unsafe {
+        if real {
+            let _ = PostMessageW(Some(h), WM_SYSCOMMAND, WPARAM(SC_RESTORE as usize), LPARAM(0));
+        } else {
             let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
         }
-        std::thread::sleep(Duration::from_millis(250));
     }
-    h
+    std::thread::sleep(Duration::from_millis(if real { 800 } else { 250 }));
+    // The app may take the foreground late, after its first restore was undone: try a few times.
+    // An elevated previous foreground cannot be given back from normal integrity (measured).
+    for _ in 0..4 {
+        if focus::snapshot().foreground == before.foreground {
+            return Ok(h);
+        }
+        app.focus_taken = true;
+        focus::restore(&before);
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    if focus::snapshot().foreground != before.foreground {
+        session::log(&format!("unminimize {}: foreground {} not given back", app.image, before.foreground));
+    }
+    Ok(h)
 }

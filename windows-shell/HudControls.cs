@@ -24,6 +24,7 @@ namespace OpenSkydiveHud
         public int Height;
         public bool Open;
         public int StartTick;
+        public int TotalMs;
     }
 
     public class HudTimeline : Panel
@@ -38,7 +39,7 @@ namespace OpenSkydiveHud
         public HudTimeline(HudForm h)
         {
             host = h;
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.StandardClick | ControlStyles.StandardDoubleClick, true);
             DoubleBuffered = true;
             AutoScroll = false;
             BackColor = h.P.Bg;
@@ -144,6 +145,7 @@ namespace OpenSkydiveHud
         {
             Items.Add(it);
             Relayout(scroll);
+            host.SyncIdleOverview();
         }
 
         public void RefreshView()
@@ -244,11 +246,7 @@ namespace OpenSkydiveHud
                     HudDraw.FillRound(g, new RectangleF(card.X + 10, card.Y + 9, 20, 20), 7, Color.FromArgb(34, sc));
                     if (it.State == "active")
                     {
-                        using (Pen pen = new Pen(sc, 1.5f))
-                        {
-                            pen.StartCap = LineCap.Round; pen.EndCap = LineCap.Round;
-                            g.DrawArc(pen, card.X + 14, card.Y + 13, 12, 12, (tick / 8) % 360, 240);
-                        }
+                        HudDraw.DrawIcon(g, it.Icon, new RectangleF(card.X + 14f, card.Y + 13f, 12f, 12f), sc);
                     }
                     else HudDraw.DrawIcon(g, it.State == "failed" ? "x" : "check", new RectangleF(card.X + 15, card.Y + 14, 11, 11), sc);
                     TextRenderer.DrawText(g, it.Title, FBold, new Rectangle((int)card.X + 38, (int)card.Y + 8, 150, 22), p.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
@@ -264,9 +262,17 @@ namespace OpenSkydiveHud
                     {
                         RectangleF br = new RectangleF(card.X + 38, card.Bottom - 10, card.Width - 54, 4);
                         HudDraw.FillRound(g, br, 3, p.Line);
-                        int span = Math.Max(1, (int)br.Width - 90);
-                        float sx = br.X + ((tick / 7) % span);
-                        HudDraw.FillRound(g, new RectangleF(sx, br.Y, 90, 4), 3, p.Accent);
+                        if (it.TotalMs > 0 && it.StartTick > 0)
+                        {
+                            float pct = Math.Max(0f, Math.Min(1f, (Environment.TickCount - it.StartTick) / (float)it.TotalMs));
+                            HudDraw.FillRound(g, new RectangleF(br.X, br.Y, Math.Max(4f, br.Width * pct), 4), 3, p.Accent);
+                        }
+                        else
+                        {
+                            int span = Math.Max(1, (int)br.Width - 90);
+                            float sx = br.X + ((tick / 7) % span);
+                            HudDraw.FillRound(g, new RectangleF(sx, br.Y, 90, 4), 3, p.Accent);
+                        }
                     }
                 }
                 else if (it.Kind == HudItemKind.Answer)

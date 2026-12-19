@@ -92,3 +92,13 @@ test("observe adds OCR text only when the tree is thin, or when asked", async ()
   const noOcr = { ax: async () => WECHAT, frame: async () => Buffer.from("f") };
   assert.equal((await observeApp(noOcr, { app: "WeChat" })).text, WECHAT);
 });
+
+test("observe says so when the window's screenshot is blank (a WinUI app not yet drawn)", async () => {
+  const fake = (blank) => ({ ax: async () => CALC, frame: async () => Buffer.from("f"), lastBlank: () => blank });
+  const b = await observeApp(fake(true), { app: "mspaint.exe", screenshot: true });
+  assert.match(b.text, /screenshot is blank/);
+  assert.equal(b.png.toString(), "f");
+  assert.equal((await observeApp(fake(false), { app: "mspaint.exe", screenshot: true })).text, CALC);
+  // Without a screenshot nothing was captured, so nothing is said.
+  assert.equal((await observeApp(fake(true), { app: "mspaint.exe" })).text, CALC);
+});

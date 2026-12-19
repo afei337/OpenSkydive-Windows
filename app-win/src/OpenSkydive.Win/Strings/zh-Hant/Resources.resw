@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>OpenSkydive</value></data>
+  <data name="Menu_OpenCommandBar" xml:space="preserve"><value>開啟命令列  ({0})</value></data>
+  <data name="Menu_Stop" xml:space="preserve"><value>停止  ({0})</value></data>
+  <data name="Menu_Requirements" xml:space="preserve"><value>執行環境…</value></data>
+  <data name="Menu_WhatsNew" xml:space="preserve"><value>最新動態</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>設定…</value></data>
+  <data name="Menu_ContactSupport" xml:space="preserve"><value>聯絡支援…</value></data>
+  <data name="Menu_Quit" xml:space="preserve"><value>結束 OpenSkydive</value></data>
+  <data name="Service_Summary" xml:space="preserve"><value>服務：{0}</value></data>
+  <data name="Service_Probing" xml:space="preserve"><value>正在檢查服務…</value></data>
+  <data name="Service_ProbingPort" xml:space="preserve"><value>正在連接埠 {0} 上尋找服務…</value></data>
+  <data name="Service_Starting" xml:space="preserve"><value>正在啟動…</value></data>
+  <data name="Service_External" xml:space="preserve"><value>執行中（外部代管）· {0}</value></data>
+  <data name="Service_Owned" xml:space="preserve"><value>執行中（應用程式代管）· {0}</value></data>
+  <data name="Service_Down" xml:space="preserve"><value>未執行 · {0}</value></data>
+  <data name="Service_NotFound" xml:space="preserve"><value>找不到 Node.js 或服務檔案</value></data>
+  <data name="Service_HealthTimeout" xml:space="preserve"><value>已啟動，但 /health 沒有回應</value></data>
+  <data name="Service_Exited" xml:space="preserve"><value>已結束（狀態碼 {0}）</value></data>
+  <data name="Service_StatusLabel" xml:space="preserve"><value>狀態</value></data>
+  <data name="Service_EndpointLabel" xml:space="preserve"><value>端點</value></data>
+  <data name="Service_VersionLabel" xml:space="preserve"><value>版本</value></data>
+  <data name="Service_ProviderLabel" xml:space="preserve"><value>視覺提供者</value></data>
+  <data name="Service_ModelLabel" xml:space="preserve"><value>模型</value></data>
+  <data name="Service_StartedLabel" xml:space="preserve"><value>啟動時間</value></data>
+  <data name="Service_HomeLabel" xml:space="preserve"><value>開發檢出目錄</value></data>
+  <data name="Service_HomePlaceholder" xml:space="preserve"><value>內建服務（預設）</value></data>
+  <data name="Service_Restart" xml:space="preserve"><value>重新啟動服務</value></data>
+  <data name="Service_OpenLog" xml:space="preserve"><value>開啟記錄資料夾</value></data>
+  <data name="Service_OwnedNote" xml:space="preserve"><value>應用程式負責代管此服務，並在結束時自動停止。</value></data>
+  <data name="Service_ExternalNote" xml:space="preserve"><value>此服務由外部程序執行；變更設定後請在該處重新啟動。</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>OpenSkydive 設定</value></data>
+  <data name="Settings_SearchPlaceholder" xml:space="preserve"><value>搜尋</value></data>
+  <data name="Pane_Account" xml:space="preserve"><value>帳號</value></data>
+  <data name="Pane_Account_Summary" xml:space="preserve"><value>選用：託管模型、方案、向支援傳送記錄以及跨裝置長期記憶。</value></data>
+  <data name="Account_OptionalNote" xml:space="preserve"><value>登入是選用的。不登入也能使用所有本機功能。</value></data>
+  <data name="Sidebar_Probing" xml:space="preserve"><value>正在尋找服務…</value></data>
+  <data name="Sidebar_Starting" xml:space="preserve"><value>服務正在啟動…</value></data>
+  <data name="Sidebar_Running" xml:space="preserve"><value>服務執行中</value></data>
+  <data name="Sidebar_Stopped" xml:space="preserve"><value>服務已停止</value></data>
+  <data name="WhatsNew_Subtitle" xml:space="preserve"><value>OpenSkydive 的更新內容，由新到舊排列。</value></data>
+  <data name="Pane_General" xml:space="preserve"><value>一般</value></data>
+  <data name="Pane_General_Summary" xml:space="preserve"><value>OpenSkydive 在這台電腦上的外觀與操控應用程式時的行為。</value></data>
+  <data name="Pane_Shortcuts" xml:space="preserve"><value>快速鍵</value></data>
+  <data name="Pane_Shortcuts_Summary" xml:space="preserve"><value>開啟命令列、開始語音輸入與立即停止任務的按鍵。</value></data>
+  <data name="Pane_Voice" xml:space="preserve"><value>語音</value></data>
+  <data name="Pane_Voice_Summary" xml:space="preserve"><value>可下載和使用的語音模型、你的詞庫，以及如何整理你說的話。</value></data>
+  <data name="Pane_Model" xml:space="preserve"><value>模型</value></data>
+  <data name="Pane_Model_Summary" xml:space="preserve"><value>辨識畫面與規劃步驟的模型、決策器與記憶設定。</value></data>
+  <data name="Pane_Agents" xml:space="preserve"><value>已連線的代理程式</value></data>
+  <data name="Pane_Agents_Summary" xml:space="preserve"><value>Windows 命令列決策器（Antigravity）以及透過 MCP 呼叫本機服務的代理程式。</value></data>
+  <data name="Pane_Service" xml:space="preserve"><value>服務</value></data>
+  <data name="Pane_Service_Summary" xml:space="preserve"><value>本機執行服務的狀態、端點、版本與記錄檔。</value></data>
+  <data name="Pane_Requirements" xml:space="preserve"><value>權限</value></data>
+  <data name="Pane_Requirements_Summary" xml:space="preserve"><value>OpenSkydive 查看和操控應用程式所需的 Windows 執行檢查。</value></data>
+  <data name="General_AppSection" xml:space="preserve"><value>應用程式</value></data>
+  <data name="General_StartAtLogin" xml:space="preserve"><value>登入 Windows 時自動啟動</value></data>
+  <data name="General_StartAtLoginDetail" xml:space="preserve"><value>選用的使用者啟動項目，啟動後靜默常駐系統匣。</value></data>
+  <data name="General_Language" xml:space="preserve"><value>介面語言</value></data>
+  <data name="General_LanguageNote" xml:space="preserve"><value>預設跟隨 Windows 顯示語言，也可在此單獨指定。</value></data>
+  <data name="General_LanguageRelaunch" xml:space="preserve"><value>已儲存，重新啟動 OpenSkydive 後套用。</value></data>
+  <data name="Lang_System" xml:space="preserve"><value>跟隨系統</value></data>
+  <data name="General_BehaviorSection" xml:space="preserve"><value>工作時</value></data>
+  <data name="General_BarSize" xml:space="preserve"><value>命令列大小</value></data>
+  <data name="General_BarSizeDetail" xml:space="preserve"><value>文字與版面以相同比例縮放（70% 至 160%）。</value></data>
+  <data name="General_BarSizeHint" xml:space="preserve"><value>文字與尺寸一起縮放。在命令列按 Ctrl+- 縮小、Ctrl+= 放大、Ctrl+0 還原，或說「把命令列變小一點」。</value></data>
+  <data name="General_MouseSpeed" xml:space="preserve"><value>滑鼠速度</value></data>
+  <data name="General_MouseSpeedNote" xml:space="preserve"><value>保留選項：目前所有點按都在背景進行，指標不會移動。</value></data>
+  <data name="General_HelpSection" xml:space="preserve"><value>說明</value></data>
+  <data name="General_HelpPrompt" xml:space="preserve"><value>有疑問或遇到問題？</value></data>
+  <data name="General_HelpDetail" xml:space="preserve"><value>與 OpenSkydive 支援團隊對話。已登入時支援端可見帳號資訊，否則以訪客身分對話。</value></data>
+  <data name="Shortcuts_Section" xml:space="preserve"><value>快速鍵</value></data>
+  <data name="Shortcuts_Launcher" xml:space="preserve"><value>打開或關閉命令列</value></data>
+  <data name="Shortcuts_Stop" xml:space="preserve"><value>停止目前的任務</value></data>
+  <data name="Shortcuts_VoiceKey" xml:space="preserve"><value>語音輸入鍵</value></data>
+  <data name="Shortcuts_VoiceKeyDetail" xml:space="preserve"><value>輕點開始說話，再點一下傳送；也可以按住說話。</value></data>
+  <data name="Shortcuts_Hint" xml:space="preserve"><value>按一下快速鍵，然後按下新的組合鍵（Esc 取消）。在任何地方單獨輕按左側 Ctrl，即可打開命令列並開始說話，再按一次傳送。也可以按住左側 Ctrl 說話，放開即傳送。在命令列中按 Esc 先停止聆聽，再按停止任務。</value></data>
+  <data name="Shortcuts_RestoreDefaults" xml:space="preserve"><value>回復預設快速鍵</value></data>
+  <data name="Voice_EngineWindows" xml:space="preserve"><value>Windows 語音辨識</value></data>
+  <data name="Voice_Rewrite" xml:space="preserve"><value>傳送前改寫我說的話</value></data>
+  <data name="Voice_RewriteDetail" xml:space="preserve"><value>修正聽錯的詞、補上標點並去除贅詞。</value></data>
+  <data name="Voice_Vocabulary" xml:space="preserve"><value>詞彙表</value></data>
+  <data name="Voice_VocabPlaceholder" xml:space="preserve"><value>以逗號或換行分隔的專有名詞，支援「聽錯 =&gt; 正確」替換</value></data>
+  <data name="Model_ProviderSection" xml:space="preserve"><value>供應商</value></data>
+  <data name="Model_ActiveProvider" xml:space="preserve"><value>目前供應商</value></data>
+  <data name="Model_Stream" xml:space="preserve"><value>串流回應</value></data>
+  <data name="Model_AddProvider" xml:space="preserve"><value>加入供應商</value></data>
+  <data name="Model_RemoveProvider" xml:space="preserve"><value>移除</value></data>
+  <data name="Model_Name" xml:space="preserve"><value>名稱</value></data>
+  <data name="Model_BaseUrl" xml:space="preserve"><value>端點網址</value></data>
+  <data name="Model_ModelName" xml:space="preserve"><value>模型名稱</value></data>
+  <data name="Model_Coordinates" xml:space="preserve"><value>座標約定</value></data>
+  <data name="Model_ApiKeyEnv" xml:space="preserve"><value>API Key 環境變數</value></data>
+  <data name="Model_ApiKeyPlaceholder" xml:space="preserve"><value>無（本機模型）</value></data>
+  <data name="Model_AgentSection" xml:space="preserve"><value>代理程式</value></data>
+  <data name="Model_Decider" xml:space="preserve"><value>決策方式</value></data>
+  <data name="Model_AgyModel" xml:space="preserve"><value>Antigravity 模型</value></data>
+  <data name="Model_AgyDefault" xml:space="preserve"><value>預設（跟隨 agy 設定）</value></data>
+  <data name="Model_Speed" xml:space="preserve"><value>模型速度</value></data>
+  <data name="Model_Instructions" xml:space="preserve"><value>自訂指示</value></data>
+  <data name="Model_ConfigPath" xml:space="preserve"><value>設定檔：{0}</value></data>
+  <data name="Model_SaveRestart" xml:space="preserve"><value>儲存並重新啟動服務</value></data>
+  <data name="Agents_DeciderSection" xml:space="preserve"><value>命令列決策器（Windows）</value></data>
+  <data name="Agents_AntigravityTitle" xml:space="preserve"><value>Antigravity (agy)</value></data>
+  <data name="Agents_AntigravityHint" xml:space="preserve"><value>安裝 agy CLI 並登入一次，再執行 openskydive antigravity。</value></data>
+  <data name="Agents_AntigravityCmd" xml:space="preserve"><value>在已登入的桌面工作階段中執行 `openskydive antigravity` 即可將 Antigravity 接為命令列決策器（自動註冊 MCP 伺服器 `openskydive-decider`）。</value></data>
+  <data name="Agents_Attached" xml:space="preserve"><value>已接入</value></data>
+  <data name="Agents_Installed" xml:space="preserve"><value>已安裝</value></data>
+  <data name="Agents_NotInstalled" xml:space="preserve"><value>找不到</value></data>
+  <data name="Agents_McpSection" xml:space="preserve"><value>MCP 用戶端</value></data>
+  <data name="Agents_Empty" xml:space="preserve"><value>尚無代理程式呼叫本機服務。</value></data>
+  <data name="Agents_BuiltIn" xml:space="preserve"><value>OpenSkydive 命令列（內建代理程式）</value></data>
+  <data name="Agents_Unnamed" xml:space="preserve"><value>未命名 MCP 用戶端</value></data>
+  <data name="Agents_Runs" xml:space="preserve"><value>{0} 次執行</value></data>
+  <data name="Agents_Calls" xml:space="preserve"><value>{0} 次呼叫</value></data>
+  <data name="Agents_EndpointHint" xml:space="preserve"><value>在代理程式的 MCP 設定中填入 http://127.0.0.1:{0}/mcp 即可連線。</value></data>
+  <data name="Requirements_Checking" xml:space="preserve"><value>正在檢查 Windows 執行環境…</value></data>
+  <data name="Req_Helper" xml:space="preserve"><value>原生助手（openskydive-native.exe）</value></data>
+  <data name="Req_HelperAnswering" xml:space="preserve"><value>已找到並透過具名管線正常回應</value></data>
+  <data name="Req_HelperMissing" xml:space="preserve"><value>在服務目錄或 %LOCALAPPDATA%\Programs\OpenSkydive 中找不到</value></data>
+  <data name="Req_Session" xml:space="preserve"><value>互動式桌面工作階段</value></data>
+  <data name="Req_SessionOk" xml:space="preserve"><value>作用中桌面工作階段 {0}</value></data>
+  <data name="Req_SessionFail" xml:space="preserve"><value>非互動式工作階段（Session 0）；請從已登入的桌面啟動</value></data>
+  <data name="Req_Integrity" xml:space="preserve"><value>標準完整性層級</value></data>
+  <data name="Req_IntegrityOk" xml:space="preserve"><value>中完整性（未提權）</value></data>
+  <data name="Req_IntegrityWarn" xml:space="preserve"><value>目前完整性層級為 {0}；請以一般權限執行</value></data>
+  <data name="Req_Antigravity" xml:space="preserve"><value>Antigravity CLI (agy.exe)</value></data>
+  <data name="Req_AntigravityMissing" xml:space="preserve"><value>選用：安裝 agy 以啟用 Antigravity 命令列決策器</value></data>
+  <data name="Requirements_Recheck" xml:space="preserve"><value>重新檢查</value></data>
+  <data name="Requirements_ReviewOnboarding" xml:space="preserve"><value>開啟歡迎引導…</value></data>
+  <data name="Requirements_NoTccNote" xml:space="preserve"><value>Windows 不需要逐一授予輔助使用或螢幕錄製權限，只需在已登入的桌面工作階段中以一般權限執行即可。</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>就緒</value></data>
+  <data name="Status_Check" xml:space="preserve"><value>需檢查</value></data>
+  <data name="Onboarding_Title" xml:space="preserve"><value>歡迎使用 OpenSkydive</value></data>
+  <data name="Onb_WelcomeTitle" xml:space="preserve"><value>瑣事交給它</value></data>
+  <data name="Onb_WelcomeSubtitle" xml:space="preserve"><value>說出或輸入一項任務。OpenSkydive 會在你常用的 App 裡把它做完，你照常做自己的事。</value></data>
+  <data name="Onb_Feature1" xml:space="preserve"><value>用你自己的話說，開口或打字都行</value></data>
+  <data name="Onb_Feature2" xml:space="preserve"><value>被遮住的視窗裡照樣工作</value></data>
+  <data name="Onb_Feature3" xml:space="preserve"><value>指標和鍵盤始終歸你</value></data>
+  <data name="Onb_DemoBarPrompt" xml:space="preserve"><value>問問 OpenSkydive…</value></data>
+  <data name="Onb_DemoTask" xml:space="preserve"><value>把燕麥奶、檸檬和羅勒加進購物清單</value></data>
+  <data name="Onb_DemoStatus" xml:space="preserve"><value>背景自動化不會搶佔你的游標與目前視窗。</value></data>
+  <data name="Onb_Next" xml:space="preserve"><value>下一步</value></data>
+  <data name="Onb_GiveHand" xml:space="preserve"><value>幫 OpenSkydive 一把</value></data>
+  <data name="Onb_ReqTitle" xml:space="preserve"><value>Windows 執行環境就緒</value></data>
+  <data name="Onb_ReqSubtitle" xml:space="preserve"><value>不需系統隱私授權視窗。OpenSkydive 會自動驗證原生助手、互動式桌面工作階段與一般完整性層級。</value></data>
+  <data name="Onb_Continue" xml:space="preserve"><value>繼續</value></data>
+  <data name="Onb_SetUpLater" xml:space="preserve"><value>稍後設定</value></data>
+  <data name="Onb_ShortcutsTitle" xml:space="preserve"><value>隨時隨地喚起它</value></data>
+  <data name="Onb_ShortcutsSubtitle" xml:space="preserve"><value>隨時可在「設定 › 快速鍵」中更改這些按鍵。</value></data>
+  <data name="Onb_KeyOpen" xml:space="preserve"><value>在任何 App 中打開或關閉命令列</value></data>
+  <data name="Onb_KeyVoice" xml:space="preserve"><value>輕點開始說話，再點一下傳送；也可以按住說話</value></data>
+  <data name="Onb_KeyStop" xml:space="preserve"><value>立即停止執行中的任務</value></data>
+  <data name="Onb_StartUsing" xml:space="preserve"><value>開始使用 OpenSkydive</value></data>
+  <data name="WhatsNew_Title" xml:space="preserve"><value>最新動態</value></data>
+  <data name="WhatsNew_New" xml:space="preserve"><value>新增</value></data>
+  <data name="WhatsNew_Improved" xml:space="preserve"><value>改善</value></data>
+  <data name="WhatsNew_Fixed" xml:space="preserve"><value>修正</value></data>
+  <data name="Support_Title" xml:space="preserve"><value>OpenSkydive 支援</value></data>
+  <data name="Support_Loading" xml:space="preserve"><value>正在連線支援服務…</value></data>
+  <data name="Support_SignedIn" xml:space="preserve"><value>已登入帳號</value></data>
+  <data name="Support_Visitor" xml:space="preserve"><value>訪客</value></data>
+  <data name="Support_Retry" xml:space="preserve"><value>重試</value></data>
+  <data name="Support_OpenWeb" xml:space="preserve"><value>開啟網站</value></data>
+  <data name="Support_Failed" xml:space="preserve"><value>無法載入支援聊天，請檢查網路後重試。</value></data>
+  <data name="Support_WebViewUnavailable" xml:space="preserve"><value>此電腦未安裝 WebView2 執行階段，請改用瀏覽器開啟。</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>儲存</value></data>
+  <data name="Common_Saved" xml:space="preserve"><value>已儲存</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>錯誤</value></data>
+  <data name="Common_Reload" xml:space="preserve"><value>重新載入</value></data>
+  <data name="Menu_CheckForUpdates" xml:space="preserve"><value>檢查更新…</value></data>
+  <data name="Menu_UpdateAvailable" xml:space="preserve"><value>有新版本（v{0}）…</value></data>
+  <data name="Update_UpToDate" xml:space="preserve"><value>OpenSkydive 已是最新版本</value></data>
+  <data name="Update_UpToDateDetail" xml:space="preserve"><value>版本 {0} 是目前最新的發布版本。</value></data>
+  <data name="Update_Failed" xml:space="preserve"><value>無法檢查更新</value></data>
+  <data name="Update_FailedDetail" xml:space="preserve"><value>請檢查網路連線後再試。</value></data>
+  <data name="Bar_Placeholder" xml:space="preserve"><value>告訴 OpenSkydive 要做什麼</value></data>
+  <data name="Bar_Ears" xml:space="preserve"><value>我在聽…</value></data>
+  <data name="Bar_Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Bar_CaptionSteer" xml:space="preserve"><value>正在修正執行中的任務</value></data>
+  <data name="Bar_CaptionContinue" xml:space="preserve"><value>繼續上一個任務 · Ctrl+N 新增任務</value></data>
+  <data name="Bar_CaptionNewReplaces" xml:space="preserve"><value>新任務 · 將取代執行中的任務</value></data>
+  <data name="Bar_CaptionNew" xml:space="preserve"><value>新任務</value></data>
+  <data name="Bar_PlaceholderSteer" xml:space="preserve"><value>補充修正，或按 Esc 停止</value></data>
+  <data name="Bar_PlaceholderContinue" xml:space="preserve"><value>接著上一個任務說</value></data>
+  <data name="Bar_AgentPill" xml:space="preserve"><value>代理程式 · {0}</value></data>
+  <data name="Bar_Ready" xml:space="preserve"><value>{0} · {1} · 就緒</value></data>
+  <data name="Bar_Model" xml:space="preserve"><value>模型</value></data>
+  <data name="Bar_Offline" xml:space="preserve"><value>服務未連線 · 任務會先排入佇列</value></data>
+  <data name="Bar_MoreRunning" xml:space="preserve"><value>另有 {0} 個正在執行</value></data>
+  <data name="Bar_Done" xml:space="preserve"><value>完成</value></data>
+  <data name="Bar_Failed" xml:space="preserve"><value>失敗</value></data>
+  <data name="Bar_Output" xml:space="preserve"><value>輸出</value></data>
+  <data name="Bar_Planning" xml:space="preserve"><value>規劃中…</value></data>
+  <data name="Bar_Stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="Badge_OpenBar" xml:space="preserve"><value>打開命令列</value></data>
+  <data name="Badge_Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="Bar_Steering" xml:space="preserve"><value>修正：{0}</value></data>
+  <data name="Bar_Continuing" xml:space="preserve"><value>繼續：{0}</value></data>
+  <data name="Bar_Queued" xml:space="preserve"><value>已排入佇列：{0}（{1}）</value></data>
+  <data name="Bar_ServiceStopped" xml:space="preserve"><value>執行期間服務停止了，恢復後再試一次。</value></data>
+  <data name="Bar_RunLost" xml:space="preserve"><value>執行沒有結果就結束了：服務已重新啟動，請再試一次。</value></data>
+  <data name="Bar_Unlimited" xml:space="preserve"><value>不限量</value></data>
+  <data name="Bar_Left" xml:space="preserve"><value>剩餘 {0}</value></data>
+  <data name="Bar_Used" xml:space="preserve"><value> · 已用 {0}</value></data>
+  <data name="Bar_QuotaUnknown" xml:space="preserve"><value>額度未知</value></data>
+  <data name="Step_VerbInApp" xml:space="preserve"><value>在 {1} 中{0}</value></data>
+  <data name="Step_Typing" xml:space="preserve"><value>輸入「{0}」</value></data>
+  <data name="Step_TypingInApp" xml:space="preserve"><value>在 {1} 中輸入「{0}」</value></data>
+  <data name="Step_VerbLabel" xml:space="preserve"><value>{0}「{1}」</value></data>
+  <data name="Step_VerbLabelInApp" xml:space="preserve"><value>在 {2} 中{0}「{1}」</value></data>
+  <data name="Agent_DeciderMode" xml:space="preserve"><value>決策模式</value></data>
+  <data name="Agent_Auto" xml:space="preserve"><value>自動（已接入時用 MCP 代理程式）</value></data>
+  <data name="Agent_McpOnly" xml:space="preserve"><value>僅 MCP 代理程式</value></data>
+  <data name="Agent_BuiltIn" xml:space="preserve"><value>內建規劃器</value></data>
+  <data name="Agent_Attached" xml:space="preserve"><value>已接入的 MCP 代理程式</value></data>
+  <data name="Agent_BuiltInModel" xml:space="preserve"><value>內建規劃器模型</value></data>
+  <data name="Voice_Listening" xml:space="preserve"><value>聆聽中…</value></data>
+  <data name="Voice_KeepsStopping" xml:space="preserve"><value>語音輸入不斷中斷</value></data>
+  <data name="Voice_Rewriting" xml:space="preserve"><value>改寫中：{0}</value></data>
+  <data name="Voice_Checking" xml:space="preserve"><value>判斷中：{0}</value></data>
+  <data name="Voice_NotForMe" xml:space="preserve"><value>不是對我說的：{0}</value></data>
+  <data name="Voice_Sent" xml:space="preserve"><value>已傳送：{0}</value></data>
+  <data name="Voice_ListeningDoubao" xml:space="preserve"><value>聆聽中 · 豆包（火山引擎）</value></data>
+  <data name="Voice_ListeningIn" xml:space="preserve"><value>正在以{0}聆聽 · 在這台 PC 上</value></data>
+  <data name="Voice_FallbackWindows" xml:space="preserve"><value>{0} 未就緒 · 改用 Windows 語音以{1}聆聽</value></data>
+  <data name="Voice_Unavailable" xml:space="preserve"><value>語音辨識無法使用（{0}）</value></data>
+  <data name="Voice_OnlineSpeechOff" xml:space="preserve"><value>Windows 語音辨識需要「線上語音辨識」：請在 設定 › 隱私權與安全性 › 語音 中開啟</value></data>
+  <data name="Voice_DoubaoNeedsKeys" xml:space="preserve"><value>豆包語音需要在「設定」中填寫 App ID 和 Access Token</value></data>
+  <data name="Shortcuts_Press" xml:space="preserve"><value>請按下快速鍵…</value></data>
+  <data name="Shortcuts_Taken" xml:space="preserve"><value>{0} 已被其他 App 佔用，請換一個快速鍵。</value></data>
+  <data name="Key_LeftCtrl" xml:space="preserve"><value>左側 Ctrl</value></data>
+  <data name="Key_RightAlt" xml:space="preserve"><value>右側 Alt</value></data>
+  <data name="Key_Off" xml:space="preserve"><value>關閉</value></data>
+  <data name="Demo_Groceries" xml:space="preserve"><value>購物清單</value></data>
+  <data name="Demo_Notes" xml:space="preserve"><value>筆記</value></data>
+  <data name="Demo_Bread" xml:space="preserve"><value>麵包</value></data>
+  <data name="Demo_Eggs" xml:space="preserve"><value>雞蛋</value></data>
+  <data name="Demo_OatMilk" xml:space="preserve"><value>燕麥奶</value></data>
+  <data name="Demo_Lemons" xml:space="preserve"><value>檸檬</value></data>
+  <data name="Demo_Basil" xml:space="preserve"><value>羅勒</value></data>
+  <data name="Demo_NewItem" xml:space="preserve"><value>新項目</value></data>
+  <data name="Demo_Adding" xml:space="preserve"><value>正在加入「購物清單」…</value></data>
+  <data name="Demo_Done" xml:space="preserve"><value>完成 · 已加入 3 項</value></data>
+  <data name="Demo_Screenshots" xml:space="preserve"><value>截圖</value></data>
+  <data name="Demo_RenameTask" xml:space="preserve"><value>依日期重新命名這些截圖</value></data>
+  <data name="Demo_Renaming" xml:space="preserve"><value>正在重新命名截圖 · 第 3 步</value></data>
+  <data name="Onb_PageN" xml:space="preserve"><value>第 {0} 頁</value></data>
+  <data name="Word_Planning" xml:space="preserve"><value>規劃中</value></data>
+  <data name="Word_Running" xml:space="preserve"><value>執行中</value></data>
+  <data name="Word_Acting" xml:space="preserve"><value>操作中</value></data>
+  <data name="Word_Observing" xml:space="preserve"><value>觀察中</value></data>
+  <data name="Word_Thinking" xml:space="preserve"><value>思考中</value></data>
+  <data name="Word_Waiting" xml:space="preserve"><value>等待中</value></data>
+  <data name="Word_Error" xml:space="preserve"><value>出錯</value></data>
+  <data name="Word_Step" xml:space="preserve"><value>步驟</value></data>
+  <data name="Word_Click" xml:space="preserve"><value>按一下</value></data>
+  <data name="Word_DoubleClick" xml:space="preserve"><value>按兩下</value></data>
+  <data name="Word_RightClick" xml:space="preserve"><value>右鍵按一下</value></data>
+  <data name="Word_Type" xml:space="preserve"><value>輸入</value></data>
+  <data name="Word_Key" xml:space="preserve"><value>按鍵</value></data>
+  <data name="Word_PressKey" xml:space="preserve"><value>按鍵</value></data>
+  <data name="Word_Scroll" xml:space="preserve"><value>捲動</value></data>
+  <data name="Word_Drag" xml:space="preserve"><value>拖移</value></data>
+  <data name="Word_Strokes" xml:space="preserve"><value>繪製筆畫</value></data>
+  <data name="Word_Draw" xml:space="preserve"><value>繪製</value></data>
+  <data name="Word_LocateClick" xml:space="preserve"><value>定位點按</value></data>
+  <data name="Word_Write" xml:space="preserve"><value>寫入</value></data>
+  <data name="Word_Chart" xml:space="preserve"><value>圖表</value></data>
+  <data name="Word_Note" xml:space="preserve"><value>文字方塊</value></data>
+  <data name="Word_Shift" xml:space="preserve"><value>平移</value></data>
+  <data name="Word_Wait" xml:space="preserve"><value>等待</value></data>
+  <data name="Word_Open" xml:space="preserve"><value>打開</value></data>
+  <data name="Word_Quit" xml:space="preserve"><value>結束</value></data>
+  <data name="Word_Observe" xml:space="preserve"><value>觀察</value></data>
+  <data name="Word_Act" xml:space="preserve"><value>操作</value></data>
+  <data name="Word_local" xml:space="preserve"><value>本機</value></data>
+  <data name="Word_hosted" xml:space="preserve"><value>雲端</value></data>
+  <data name="Word_streaming" xml:space="preserve"><value>串流</value></data>
+  <data name="Preview_Task" xml:space="preserve"><value>打開計算機，計算 12 加 44</value></data>
+  <data name="Preview_Clicking" xml:space="preserve"><value>在計算機中按一下「+」</value></data>
+  <data name="Preview_Steer" xml:space="preserve"><value>再加 7</value></data>
+  <data name="Bar_VoicePill" xml:space="preserve"><value>語音 · {0}</value></data>
+  <data name="Bar_VoiceHelp" xml:space="preserve"><value>按一下選擇語音輸入模型。在「設定 &gt; 語音」中設定每個模型。</value></data>
+  <data name="Service_McpToolsLabel" xml:space="preserve"><value>MCP 工具</value></data>
+  <data name="VoiceMenu_Model" xml:space="preserve"><value>語音輸入模型</value></data>
+  <data name="VoiceMenu_Windows" xml:space="preserve"><value>Windows · 本機</value></data>
+  <data name="VoiceMenu_Doubao" xml:space="preserve"><value>豆包串流語音辨識 2.0 · 火山引擎</value></data>
+  <data name="VoiceMenu_SetUp" xml:space="preserve"><value>設定…</value></data>
+  <data name="VoiceMenu_Download" xml:space="preserve"><value>下載本機模型…</value></data>
+  <data name="VoiceMenu_Language" xml:space="preserve"><value>語言</value></data>
+  <data name="VoiceMenu_Settings" xml:space="preserve"><value>語音設定…</value></data>
+  <data name="VoiceMenu_LocalRemoved" xml:space="preserve"><value>本機 · 已移除</value></data>
+  <data name="VoiceMenu_NotDownloaded" xml:space="preserve"><value>{0} · 未下載</value></data>
+  <data name="VoiceMenu_Doubao20" xml:space="preserve"><value>豆包 2.0</value></data>
+  <data name="VoiceMenu_DoubaoNotSetUp" xml:space="preserve"><value>豆包 · 尚未設定</value></data>
+  <data name="Voice_Automatic" xml:space="preserve"><value>自動（跟隨輸入方式）</value></data>
+  <data name="Voice_Local" xml:space="preserve"><value>本機</value></data>
+  <data name="Voice_ListeningLocal" xml:space="preserve"><value>聆聽中 · {0} · 本機</value></data>
+  <data name="Voice_LocalError" xml:space="preserve"><value>本機語音模型：{0}</value></data>
+  <data name="Voice_ServiceTooOld" xml:space="preserve"><value>正在執行的服務還不支援本機語音模型。請在「設定 &gt; 服務」中重新啟動服務。</value></data>
+  <data name="Voice_ServiceRefused" xml:space="preserve"><value>服務拒絕了這個請求</value></data>
+  <data name="Voice_ServiceUnreachable" xml:space="preserve"><value>無法連線到 OpenSkydive 服務</value></data>
+  <data name="Voice_ModelsTitle" xml:space="preserve"><value>語音模型</value></data>
+  <data name="Voice_ModelsNote" xml:space="preserve"><value>選擇聽你說話的模型。本機模型只在這台電腦上執行；線上模型會把語音傳送給服務商。</value></data>
+  <data name="Voice_ModelsOnlineNote" xml:space="preserve"><value>線上模型在服務商的雲端執行：準確度高，但需要連網，語音會傳送給服務商。</value></data>
+  <data name="Voice_ModelsLocalNote" xml:space="preserve"><value>本機模型在這台電腦上執行：保護隱私，下載後離線也能用。</value></data>
+  <data name="Voice_FilterAll" xml:space="preserve"><value>全部</value></data>
+  <data name="Voice_FilterOnline" xml:space="preserve"><value>線上</value></data>
+  <data name="Voice_FilterApi" xml:space="preserve"><value>API 金鑰</value></data>
+  <data name="Voice_FilterFast" xml:space="preserve"><value>快速</value></data>
+  <data name="Voice_FilterAccurate" xml:space="preserve"><value>準確</value></data>
+  <data name="Voice_Punctuation" xml:space="preserve"><value>標點</value></data>
+  <data name="Voice_Accuracy" xml:space="preserve"><value>準確度</value></data>
+  <data name="Voice_Speed" xml:space="preserve"><value>速度</value></data>
+  <data name="Voice_RealTime" xml:space="preserve"><value>即時</value></data>
+  <data name="Voice_AfterPause" xml:space="preserve"><value>停頓後出字</value></data>
+  <data name="Voice_AddedByYou" xml:space="preserve"><value>你加入的</value></data>
+  <data name="Voice_InUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="Voice_Use" xml:space="preserve"><value>使用</value></data>
+  <data name="Voice_Download" xml:space="preserve"><value>下載</value></data>
+  <data name="Voice_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Voice_Delete" xml:space="preserve"><value>刪除</value></data>
+  <data name="Voice_Remove" xml:space="preserve"><value>移除</value></data>
+  <data name="Voice_WindowsBadge" xml:space="preserve"><value>Windows 內建</value></data>
+  <data name="Voice_WindowsDetail" xml:space="preserve"><value>**邊說邊出字**；每段語音只用一種語言。</value></data>
+  <data name="Voice_DoubaoName" xml:space="preserve"><value>豆包串流語音辨識 2.0</value></data>
+  <data name="Voice_DoubaoBadge" xml:space="preserve"><value>中文首選</value></data>
+  <data name="Voice_DoubaoDetail" xml:space="preserve"><value>火山引擎的雲端模型：**中文、人名和中英混說辨識能力強**。語音會傳送到火山引擎。</value></data>
+  <data name="Voice_ChineseEnglish" xml:space="preserve"><value>中文、英語</value></data>
+  <data name="Voice_Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Voice_SetUp" xml:space="preserve"><value>設定</value></data>
+  <data name="Voice_Save" xml:space="preserve"><value>儲存</value></data>
+  <data name="Voice_DoubaoAppIdPlaceholder" xml:space="preserve"><value>App ID（選填，僅舊版主控台）</value></data>
+  <data name="Voice_DoubaoKeyPlaceholder" xml:space="preserve"><value>API Key 或 Access Token</value></data>
+  <data name="Voice_DoubaoSaved" xml:space="preserve"><value>金鑰已存入 Windows 認證管理員。語音使用豆包串流語音辨識 2.0，帶二遍糾錯和語意順滑。</value></data>
+  <data name="Voice_DoubaoHelp" xml:space="preserve"><value>在火山引擎語音主控台取得：新版主控台直接填 API Key（App ID 留空），舊版主控台填 App ID 和 Access Token。語音會傳送到火山引擎。</value></data>
+  <data name="Voice_AddModel" xml:space="preserve"><value>加入模型…</value></data>
+  <data name="Voice_AddFolder" xml:space="preserve"><value>加入資料夾…</value></data>
+  <data name="Voice_Name" xml:space="preserve"><value>名稱</value></data>
+  <data name="Voice_DownloadLink" xml:space="preserve"><value>下載連結</value></data>
+  <data name="Voice_Sha256" xml:space="preserve"><value>SHA-256（選填）</value></data>
+  <data name="Voice_AddAndDownload" xml:space="preserve"><value>加入並下載</value></data>
+  <data name="Voice_LocalFooter" xml:space="preserve"><value>本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 模型都可以：串流的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附 tokens.txt 即可。</value></data>
+  <data name="Voice_LocalFooterRuntime" xml:space="preserve"><value>本機模型在這台電腦上辨識語音，下載後不需要帳號，也不用連網。任何 sherpa-onnx 模型都可以：串流的 transducer、paraformer、CTC 模型，以及 Whisper、SenseVoice、Parakeet，附 tokens.txt 即可。第一次下載會一併下載執行環境（{0}）。</value></data>
+  <data name="Voice_SectionVoice" xml:space="preserve"><value>語音</value></data>
+  <data name="Voice_ListenOnOpen" xml:space="preserve"><value>打開命令列時開始聆聽</value></data>
+  <data name="Voice_LangMul" xml:space="preserve"><value>多語種</value></data>
+  <data name="Voice_ListSeparator" xml:space="preserve"><value>、</value></data>
+  <data name="Rt_XASRChineseEnglish" xml:space="preserve"><value>X-ASR 中英雙語</value></data>
+  <data name="Rt_StreamsasyoutalkinChineseandEnglishmixedwithpunctuationint8160mschunks" xml:space="preserve"><value>**邊說邊出字**，中英混說，**自帶標點**；int8，160 毫秒分塊</value></data>
+  <data name="Rt_ZipformerChinese14M" xml:space="preserve"><value>Zipformer 中文 14M</value></data>
+  <data name="Rt_SmallandfastforslowerMacsandPCsChineseonly" xml:space="preserve"><value>**小而快**，適合較慢的 Mac 和電腦；僅中文</value></data>
+  <data name="Rt_BestforChineseandEnglish" xml:space="preserve"><value>中英混說首選</value></data>
+  <data name="Rt_MostaccurateforChinese" xml:space="preserve"><value>中文最準</value></data>
+  <data name="Rt_Mostlanguages" xml:space="preserve"><value>語言最多</value></data>
+  <data name="Rt_BestforEnglish" xml:space="preserve"><value>英文首選</value></data>
+  <data name="Rt_Smallest" xml:space="preserve"><value>最小</value></data>
+  <data name="Rt_SenseVoiceSmall" xml:space="preserve"><value>SenseVoice Small</value></data>
+  <data name="Rt_Whisperlargev3turbo" xml:space="preserve"><value>Whisper large-v3 turbo</value></data>
+  <data name="Rt_Whisperbase" xml:space="preserve"><value>Whisper base</value></data>
+  <data name="Rt_ParakeetTDT110M" xml:space="preserve"><value>Parakeet TDT 110M</value></data>
+  <data name="Rt_VeryaccurateonChinesealsoCantoneseEnglishJapaneseandKoreanwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**中文辨識很準**，也支援粵語、英語、日語和韓語，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Rt_OpenAIsopensourceWhisperabout100languageswithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**OpenAI 開源的 Whisper**：約 100 種語言，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Rt_AsmallWhisperforslowercomputersabout100languagesthetextappearsaftereachpause" xml:space="preserve"><value>**小號 Whisper**，適合較慢的電腦；約 100 種語言；每次停頓後出字</value></data>
+  <data name="Rt_NVIDIAsfastEnglishmodelwithpunctuationthetextappearsaftereachpause" xml:space="preserve"><value>**NVIDIA 的快速英文模型**，**自帶標點**；每次停頓後出字</value></data>
+  <data name="Voice_MarsName" xml:space="preserve"><value>Mars 語音</value></data>
+  <data name="VoiceMenu_Mars" xml:space="preserve"><value>Mars 語音 · 雲端</value></data>
+  <data name="VoiceMenu_MarsSignInTitle" xml:space="preserve"><value>Mars 語音 · 需登入</value></data>
+  <data name="VoiceMenu_PlanCredits" xml:space="preserve"><value>方案額度</value></data>
+  <data name="VoiceMenu_SignIn" xml:space="preserve"><value>登入…</value></data>
+  <data name="Voice_SignIn" xml:space="preserve"><value>登入</value></data>
+  <data name="Voice_ChoosePlan" xml:space="preserve"><value>選擇方案</value></data>
+  <data name="Voice_ListeningMars" xml:space="preserve"><value>聆聽中 · Mars 語音 · 雲端</value></data>
+  <data name="Voice_MarsBadge" xml:space="preserve"><value>方案內含</value></data>
+  <data name="Voice_MarsDetail" xml:space="preserve"><value>OpenSkydive 的雲端模型：中英文**邊說邊出字**、**附標點**，並認得**你的詞彙表**。語音會傳送到 OpenSkydive 帳號伺服器，消耗方案額度。</value></data>
+  <data name="Voice_PrefixedError" xml:space="preserve"><value>{0}：{1}</value></data>
+  <data name="Rt_SignintoOpenSkydivetouseMarsVoice" xml:space="preserve"><value>登入 OpenSkydive 後即可使用 Mars 語音</value></data>
+  <data name="Rt_SignintoOpenSkydiveagaintouseMarsVoice" xml:space="preserve"><value>請重新登入 OpenSkydive 以使用 Mars 語音</value></data>
+  <data name="Rt_MarsVoiceneedsanOpenSkydiveplan" xml:space="preserve"><value>Mars 語音需要 OpenSkydive 方案</value></data>
+  <data name="Rt_Thismonthscreditsareusedup" xml:space="preserve"><value>本月額度已用完</value></data>
+  <data name="Rt_MarsVoiceisunavailablerightnow" xml:space="preserve"><value>Mars 語音暫時無法使用</value></data>
+  <data name="Rt_MarsVoicecouldnotbereached" xml:space="preserve"><value>無法連線至 Mars 語音</value></data>
+  <data name="Rt_MarsVoicecouldnothearthatTryagain" xml:space="preserve"><value>Mars 語音沒有聽清楚，請再說一次</value></data>
+</root>
